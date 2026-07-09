@@ -19,7 +19,7 @@ struct CXNetwork;
  * @param path Output path for the `.json` file.
  * @return CXTrue on success, CXFalse on failure.
  */
-CX_EXTERN CXBool CXNetworkWriteNodeLinkJSON(struct CXNetwork *network, const char *path);
+CX_WASM_EXPORT CXBool CXNetworkWriteNodeLinkJSON(struct CXNetwork *network, const char *path);
 
 #ifdef __cplusplus
 } // extern "C"

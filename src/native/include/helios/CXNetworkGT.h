@@ -20,7 +20,7 @@ struct CXNetwork;
  * @param path Path to the `.gt` file on disk.
  * @return Newly allocated network when successful, otherwise NULL.
  */
-CX_EXTERN struct CXNetwork* CXNetworkReadGT(const char *path);
+CX_WASM_EXPORT struct CXNetwork* CXNetworkReadGT(const char *path);
 
 /**
  * Serializes a network as a graph-tool `.gt` binary graph file.
@@ -33,7 +33,7 @@ CX_EXTERN struct CXNetwork* CXNetworkReadGT(const char *path);
  * @param path Output path for the `.gt` file.
  * @return CXTrue on success, CXFalse on failure.
  */
-CX_EXTERN CXBool CXNetworkWriteGT(struct CXNetwork *network, const char *path);
+CX_WASM_EXPORT CXBool CXNetworkWriteGT(struct CXNetwork *network, const char *path);
 
 #ifdef __cplusplus
 } // extern "C"

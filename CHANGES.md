@@ -2,7 +2,12 @@
 
 ## Unreleased
 
+## 2026-07-09
+
 - Added native `filterSubgraph({ minComponentSize })` pruning so JS/WASM callers can keep only filtered connected components above a size threshold without materializing component arrays in JavaScript.
+- Exported `CXNetworkSetAttributeCategoryDictionary` from the WASM build and added JS regression coverage for explicit category dictionary ids and remapping.
+- Made `npm run build:wasm` reconfigure an existing Meson build directory so WASM export-list changes are reflected before packaging.
+- Generate WASM exports from `CX_WASM_EXPORT` native declarations and keep the old manual manifest as a reference check.
 
 ## 2026-06-25
 

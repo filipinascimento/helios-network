@@ -75,6 +75,13 @@
 #define CX_EXTERN extern __attribute__((visibility ("default")))
 #endif
 
+/*
+ * Functions declared with CX_WASM_EXPORT are included in the generated
+ * Emscripten EXPORTED_FUNCTIONS list. Keep this marker on the declaration that
+ * defines the WASM ABI surface instead of maintaining a manual export list.
+ */
+#define CX_WASM_EXPORT CX_EXTERN
+
 
 #if defined(__GNUC__)
 #define CXLikely(x)       __builtin_expect((x),1)

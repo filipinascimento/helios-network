@@ -1,5 +1,5 @@
 # One Emscripten-exported symbol per line (including the leading underscore).
-# This file is the single source of truth for WASM exports across build systems.
+# Historical manifest retained as a reference check for the generated export list.
 _malloc
 _free
 _calloc
@@ -136,6 +136,7 @@ _CXNetworkCategorizeAttribute
 _CXNetworkDecategorizeAttribute
 _CXNetworkGetAttributeCategoryDictionaryCount
 _CXNetworkGetAttributeCategoryDictionaryEntries
+_CXNetworkSetAttributeCategoryDictionary
 _CXNetworkCompact
 _CXNetworkMeasureDegree
 _CXNetworkMeasureStrength

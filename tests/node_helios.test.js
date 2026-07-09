@@ -262,6 +262,43 @@ describe('HeliosNetwork (Node runtime)', () => {
 		expect(missingEntry.id).toBe(-1);
 	});
 
+	test('sets category dictionaries for explicit ids and remaps stored category codes', () => {
+		const nodes = network.addNodes(3);
+		const name = `codedSpecies_${nodes[0]}`;
+		network.defineNodeAttribute(name, AttributeType.Category, 1);
+		withNodeBuffer(network, name, ({ view }) => {
+			view[nodes[0]] = 10;
+			view[nodes[1]] = 20;
+			view[nodes[2]] = 10;
+		});
+
+		const beforeVersion = network.getNodeAttributeVersion(name);
+		expect(network.setNodeAttributeCategoryDictionary(name, [
+			{ id: 10, label: 'Alpha' },
+			{ id: 20, label: 'Beta' },
+		], { remapExisting: false })).toBe(true);
+		const attachedVersion = network.getNodeAttributeVersion(name);
+		expect(attachedVersion).toBeGreaterThan(beforeVersion);
+		expect(Object.fromEntries(
+			network.getNodeAttributeCategoryDictionary(name).entries.map(({ id, label }) => [label, id])
+		)).toEqual({ Alpha: 10, Beta: 20 });
+		withNodeBuffer(network, name, ({ view }) => {
+			expect([view[nodes[0]], view[nodes[1]], view[nodes[2]]]).toEqual([10, 20, 10]);
+		});
+
+		expect(network.setNodeAttributeCategoryDictionary(name, [
+			{ id: 1, label: 'Alpha' },
+			{ id: 2, label: 'Beta' },
+		])).toBe(true);
+		expect(network.getNodeAttributeVersion(name)).toBeGreaterThan(attachedVersion);
+		expect(Object.fromEntries(
+			network.getNodeAttributeCategoryDictionary(name).entries.map(({ id, label }) => [label, id])
+		)).toEqual({ Alpha: 1, Beta: 2 });
+		withNodeBuffer(network, name, ({ view }) => {
+			expect([view[nodes[0]], view[nodes[1]], view[nodes[2]]]).toEqual([1, 2, 1]);
+		});
+	});
+
 	test('categorizes fully assigned categories (main.js style)', async () => {
 		const net = await HeliosNetwork.create({ directed: false, initialNodes: 0, initialEdges: 0 });
 		try {

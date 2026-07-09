@@ -41,11 +41,11 @@ extern "C" {
 #endif
 
 #ifndef CXNETWORK_VERSION_PATCH
-#define CXNETWORK_VERSION_PATCH 3
+#define CXNETWORK_VERSION_PATCH 4
 #endif
 
 #ifndef CXNETWORK_VERSION_STRING
-#define CXNETWORK_VERSION_STRING "0.10.3"
+#define CXNETWORK_VERSION_STRING "0.10.4"
 #endif
 
 /**
@@ -223,19 +223,19 @@ typedef CXSelector* CXEdgeSelectorRef;
  * Returns CXFalse on parse or evaluation errors. Use CXNetworkQueryLastError*
  * to retrieve details about the last failure.
  */
-CX_EXTERN CXBool CXNetworkSelectNodesByQuery(CXNetworkRef network, const CXString query, CXNodeSelectorRef selector);
+CX_WASM_EXPORT CXBool CXNetworkSelectNodesByQuery(CXNetworkRef network, const CXString query, CXNodeSelectorRef selector);
 /** Evaluates a query string against edges, populating the provided edge selector. */
-CX_EXTERN CXBool CXNetworkSelectEdgesByQuery(CXNetworkRef network, const CXString query, CXEdgeSelectorRef selector);
+CX_WASM_EXPORT CXBool CXNetworkSelectEdgesByQuery(CXNetworkRef network, const CXString query, CXEdgeSelectorRef selector);
 /** Returns the most recent query parser/evaluator error message for this thread. */
-CX_EXTERN const CXString CXNetworkQueryLastErrorMessage(void);
+CX_WASM_EXPORT const CXString CXNetworkQueryLastErrorMessage(void);
 /** Returns the byte offset for the most recent query parser/evaluator error. */
-CX_EXTERN CXSize CXNetworkQueryLastErrorOffset(void);
+CX_WASM_EXPORT CXSize CXNetworkQueryLastErrorOffset(void);
 
 // Metadata
 /** Returns the semantic version string for the compiled library (e.g. "1.2.3"). */
-CX_EXTERN const char* CXNetworkVersionString(void);
+CX_WASM_EXPORT const char* CXNetworkVersionString(void);
 /** Returns the last non-fatal serialization warning emitted by a save/load helper. */
-CX_EXTERN const char* CXNetworkSerializationLastWarningMessage(void);
+CX_WASM_EXPORT const char* CXNetworkSerializationLastWarningMessage(void);
 /** Clears the shared serialization warning buffer. */
 CX_EXTERN void CXNetworkSerializationWarningClear(void);
 /** Appends a formatted message to the shared serialization warning buffer. */
@@ -243,42 +243,42 @@ CX_EXTERN void CXNetworkSerializationWarningAppend(const char *fmt, ...);
 
 // Network lifecycle
 /** Allocates a new network with default capacities. */
-CX_EXTERN CXNetworkRef CXNewNetwork(CXBool isDirected);
+CX_WASM_EXPORT CXNetworkRef CXNewNetwork(CXBool isDirected);
 /** Allocates a new network with explicit node/edge capacities. */
-CX_EXTERN CXNetworkRef CXNewNetworkWithCapacity(CXBool isDirected, CXSize initialNodeCapacity, CXSize initialEdgeCapacity);
+CX_WASM_EXPORT CXNetworkRef CXNewNetworkWithCapacity(CXBool isDirected, CXSize initialNodeCapacity, CXSize initialEdgeCapacity);
 /** Releases all resources owned by a network. */
-CX_EXTERN void CXFreeNetwork(CXNetworkRef network);
+CX_WASM_EXPORT void CXFreeNetwork(CXNetworkRef network);
 
 // Capacity queries
 /** Returns the number of active nodes currently stored. */
-CX_EXTERN CXSize CXNetworkNodeCount(CXNetworkRef network);
+CX_WASM_EXPORT CXSize CXNetworkNodeCount(CXNetworkRef network);
 /** Returns the number of active edges currently stored. */
-CX_EXTERN CXSize CXNetworkEdgeCount(CXNetworkRef network);
+CX_WASM_EXPORT CXSize CXNetworkEdgeCount(CXNetworkRef network);
 /** Returns the allocated node capacity (useful for buffer sizing). */
-CX_EXTERN CXSize CXNetworkNodeCapacity(CXNetworkRef network);
+CX_WASM_EXPORT CXSize CXNetworkNodeCapacity(CXNetworkRef network);
 /** Returns the allocated edge capacity. */
-CX_EXTERN CXSize CXNetworkEdgeCapacity(CXNetworkRef network);
+CX_WASM_EXPORT CXSize CXNetworkEdgeCapacity(CXNetworkRef network);
 /** Returns the current node free-list size (recycled indices). */
-CX_EXTERN CXSize CXNetworkNodeFreeListCount(CXNetworkRef network);
+CX_WASM_EXPORT CXSize CXNetworkNodeFreeListCount(CXNetworkRef network);
 /** Returns the allocated node free-list capacity (reserved slots). */
-CX_EXTERN CXSize CXNetworkNodeFreeListCapacity(CXNetworkRef network);
+CX_WASM_EXPORT CXSize CXNetworkNodeFreeListCapacity(CXNetworkRef network);
 /** Returns the current edge free-list size (recycled indices). */
-CX_EXTERN CXSize CXNetworkEdgeFreeListCount(CXNetworkRef network);
+CX_WASM_EXPORT CXSize CXNetworkEdgeFreeListCount(CXNetworkRef network);
 /** Returns the allocated edge free-list capacity (reserved slots). */
-CX_EXTERN CXSize CXNetworkEdgeFreeListCapacity(CXNetworkRef network);
+CX_WASM_EXPORT CXSize CXNetworkEdgeFreeListCapacity(CXNetworkRef network);
 /** Returns CXTrue when the network treats edges as directed. */
-CX_EXTERN CXBool CXNetworkIsDirected(CXNetworkRef network);
+CX_WASM_EXPORT CXBool CXNetworkIsDirected(CXNetworkRef network);
 /**
  * Writes active node indices into caller-provided storage. When `capacity` is
  * insufficient the required size is returned and no writes occur.
  */
-CX_EXTERN CXSize CXNetworkWriteActiveNodes(CXNetworkRef network, CXIndex *dst, CXSize capacity);
+CX_WASM_EXPORT CXSize CXNetworkWriteActiveNodes(CXNetworkRef network, CXIndex *dst, CXSize capacity);
 /** Returns a stable buffer of active node indices in native active order. */
-CX_EXTERN const CXIndex* CXNetworkActiveNodeIndices(CXNetworkRef network);
+CX_WASM_EXPORT const CXIndex* CXNetworkActiveNodeIndices(CXNetworkRef network);
 /** Returns the number of entries in the stable active node index buffer. */
-CX_EXTERN CXSize CXNetworkActiveNodeIndexCount(CXNetworkRef network);
+CX_WASM_EXPORT CXSize CXNetworkActiveNodeIndexCount(CXNetworkRef network);
 /** Moves active node indices to the end of the native active order, preserving batch order. */
-CX_EXTERN CXBool CXNetworkPromoteActiveNodesToRenderEnd(
+CX_WASM_EXPORT CXBool CXNetworkPromoteActiveNodesToRenderEnd(
 	CXNetworkRef network,
 	const CXIndex *indices,
 	CXSize count,
@@ -289,13 +289,13 @@ CX_EXTERN CXBool CXNetworkPromoteActiveNodesToRenderEnd(
  * Writes active edge indices into caller-provided storage. When `capacity` is
  * insufficient the required size is returned and no writes occur.
  */
-CX_EXTERN CXSize CXNetworkWriteActiveEdges(CXNetworkRef network, CXIndex *dst, CXSize capacity);
+CX_WASM_EXPORT CXSize CXNetworkWriteActiveEdges(CXNetworkRef network, CXIndex *dst, CXSize capacity);
 /** Returns a stable buffer of active edge indices in native active order. */
-CX_EXTERN const CXIndex* CXNetworkActiveEdgeIndices(CXNetworkRef network);
+CX_WASM_EXPORT const CXIndex* CXNetworkActiveEdgeIndices(CXNetworkRef network);
 /** Returns the number of entries in the stable active edge index buffer. */
-CX_EXTERN CXSize CXNetworkActiveEdgeIndexCount(CXNetworkRef network);
+CX_WASM_EXPORT CXSize CXNetworkActiveEdgeIndexCount(CXNetworkRef network);
 /** Moves active edge indices to the end of the native active order, preserving batch order. */
-CX_EXTERN CXBool CXNetworkPromoteActiveEdgesToRenderEnd(
+CX_WASM_EXPORT CXBool CXNetworkPromoteActiveEdgesToRenderEnd(
 	CXNetworkRef network,
 	const CXIndex *indices,
 	CXSize count,
@@ -303,7 +303,7 @@ CX_EXTERN CXBool CXNetworkPromoteActiveEdgesToRenderEnd(
 	CXSize *changedCount
 );
 /** Moves active edges incident to the supplied active nodes to the end of the native active edge order. */
-CX_EXTERN CXBool CXNetworkPromoteActiveEdgesForNodesToRenderEnd(
+CX_WASM_EXPORT CXBool CXNetworkPromoteActiveEdgesForNodesToRenderEnd(
 	CXNetworkRef network,
 	const CXIndex *nodeIndices,
 	CXSize nodeCount,
@@ -318,7 +318,7 @@ CX_EXTERN CXBool CXNetworkPromoteActiveEdgesForNodesToRenderEnd(
  * written; when `dstCapacityEdges` is too small, the required count is
  * returned and no writes occur.
  */
-CX_EXTERN CXSize CXNetworkWriteActiveEdgeSegments(
+CX_WASM_EXPORT CXSize CXNetworkWriteActiveEdgeSegments(
 	CXNetworkRef network,
 	const float *positions,
 	CXSize componentsPerNode,
@@ -334,7 +334,7 @@ CX_EXTERN CXSize CXNetworkWriteActiveEdgeSegments(
  * Returns the number of edges that would be written; when `dstCapacityEdges`
  * is too small, the required count is returned and no writes occur.
  */
-CX_EXTERN CXSize CXNetworkWriteActiveEdgeNodeAttributes(
+CX_WASM_EXPORT CXSize CXNetworkWriteActiveEdgeNodeAttributes(
 	CXNetworkRef network,
 	const uint8_t *nodeAttributes,
 	CXSize componentsPerNode,
@@ -349,7 +349,7 @@ CX_EXTERN CXSize CXNetworkWriteActiveEdgeNodeAttributes(
  * `duplicateSingleEndpoint` is true, the chosen endpoint is written twice
  * sequentially (for double-width edge attributes).
  */
-CX_EXTERN CXSize CXNetworkCopyNodeAttributesToEdgeAttributes(
+CX_WASM_EXPORT CXSize CXNetworkCopyNodeAttributesToEdgeAttributes(
 	CXNetworkRef network,
 	const uint8_t *nodeAttributes,
 	CXSize nodeStrideBytes,
@@ -364,35 +364,35 @@ CX_EXTERN CXSize CXNetworkCopyNodeAttributesToEdgeAttributes(
  * Appends `count` new nodes to the network. When `outIndices` is non-null it
  * receives the indices assigned to the created nodes.
  */
-CX_EXTERN CXBool CXNetworkAddNodes(CXNetworkRef network, CXSize count, CXIndex *outIndices);
+CX_WASM_EXPORT CXBool CXNetworkAddNodes(CXNetworkRef network, CXSize count, CXIndex *outIndices);
 /** Removes the supplied nodes, reclaiming their indices for future use. */
-CX_EXTERN CXBool CXNetworkRemoveNodes(CXNetworkRef network, const CXIndex *indices, CXSize count);
+CX_WASM_EXPORT CXBool CXNetworkRemoveNodes(CXNetworkRef network, const CXIndex *indices, CXSize count);
 /** Returns CXTrue if the given node index is currently active. */
-CX_EXTERN CXBool CXNetworkIsNodeActive(CXNetworkRef network, CXIndex node);
+CX_WASM_EXPORT CXBool CXNetworkIsNodeActive(CXNetworkRef network, CXIndex node);
 /** Provides a pointer to the node activity bitmap in linear memory. */
-CX_EXTERN const CXBool* CXNetworkNodeActivityBuffer(CXNetworkRef network);
+CX_WASM_EXPORT const CXBool* CXNetworkNodeActivityBuffer(CXNetworkRef network);
 
 // Edge management
 /**
  * Inserts the provided edges, writing the new indices to `outIndices` when
  * supplied. Edges are expressed as contiguous (from,to) pairs.
  */
-CX_EXTERN CXBool CXNetworkAddEdges(CXNetworkRef network, const CXEdge *edges, CXSize count, CXIndex *outIndices);
+CX_WASM_EXPORT CXBool CXNetworkAddEdges(CXNetworkRef network, const CXEdge *edges, CXSize count, CXIndex *outIndices);
 /** Removes the supplied edges from the network. */
-CX_EXTERN CXBool CXNetworkRemoveEdges(CXNetworkRef network, const CXIndex *indices, CXSize count);
+CX_WASM_EXPORT CXBool CXNetworkRemoveEdges(CXNetworkRef network, const CXIndex *indices, CXSize count);
 /** Returns CXTrue if the edge index is active. */
-CX_EXTERN CXBool CXNetworkIsEdgeActive(CXNetworkRef network, CXIndex edge);
+CX_WASM_EXPORT CXBool CXNetworkIsEdgeActive(CXNetworkRef network, CXIndex edge);
 /** Provides a pointer to the edge activity bitmap. */
-CX_EXTERN const CXBool* CXNetworkEdgeActivityBuffer(CXNetworkRef network);
+CX_WASM_EXPORT const CXBool* CXNetworkEdgeActivityBuffer(CXNetworkRef network);
 /** Returns a pointer to the flattened edge buffer `[from, to, ...]`. */
-CX_EXTERN CXEdge* CXNetworkEdgesBuffer(CXNetworkRef network);
+CX_WASM_EXPORT CXEdge* CXNetworkEdgesBuffer(CXNetworkRef network);
 
 // Network generators
 /**
  * Creates a stochastic block model graph from block sizes and a flattened
  * block-to-block probability matrix.
  */
-CX_EXTERN CXNetworkRef CXNetworkGenerateStochasticBlockModel(
+CX_WASM_EXPORT CXNetworkRef CXNetworkGenerateStochasticBlockModel(
 	CXSize blockCount,
 	const CXSize *blockSizes,
 	const double *probabilities,
@@ -400,18 +400,18 @@ CX_EXTERN CXNetworkRef CXNetworkGenerateStochasticBlockModel(
 	uint32_t seed
 );
 /** Creates a Barabasi-Albert preferential-attachment graph. */
-CX_EXTERN CXNetworkRef CXNetworkGenerateBarabasiAlbert(CXSize nodeCount, CXSize edgesPerNewNode, CXSize initialCliqueSize, CXBool directed, uint32_t seed);
+CX_WASM_EXPORT CXNetworkRef CXNetworkGenerateBarabasiAlbert(CXSize nodeCount, CXSize edgesPerNewNode, CXSize initialCliqueSize, CXBool directed, uint32_t seed);
 /** Creates a Watts-Strogatz small-world graph. */
-CX_EXTERN CXNetworkRef CXNetworkGenerateWattsStrogatz(CXSize nodeCount, CXSize neighborLevel, double rewiringProbability, CXBool directed, uint32_t seed);
+CX_WASM_EXPORT CXNetworkRef CXNetworkGenerateWattsStrogatz(CXSize nodeCount, CXSize neighborLevel, double rewiringProbability, CXBool directed, uint32_t seed);
 /** Creates a random geometric graph using random 2D positions and a radius cutoff. */
-CX_EXTERN CXNetworkRef CXNetworkGenerateRandomGeometric(CXSize nodeCount, double radius, CXBool directed, uint32_t seed);
+CX_WASM_EXPORT CXNetworkRef CXNetworkGenerateRandomGeometric(CXSize nodeCount, double radius, CXBool directed, uint32_t seed);
 /** Creates a Waxman random graph using distance-weighted edge probabilities. */
-CX_EXTERN CXNetworkRef CXNetworkGenerateWaxman(CXSize nodeCount, double alpha, double beta, CXBool directed, uint32_t seed);
+CX_WASM_EXPORT CXNetworkRef CXNetworkGenerateWaxman(CXSize nodeCount, double alpha, double beta, CXBool directed, uint32_t seed);
 /**
  * Creates a graph with the requested degree sequence using the configuration
  * model.
  */
-CX_EXTERN CXNetworkRef CXNetworkGenerateConfigurationModel(
+CX_WASM_EXPORT CXNetworkRef CXNetworkGenerateConfigurationModel(
 	CXSize nodeCount,
 	const CXSize *degrees,
 	CXBool directed,
@@ -420,13 +420,13 @@ CX_EXTERN CXNetworkRef CXNetworkGenerateConfigurationModel(
 	uint32_t seed
 );
 /** Creates a two-dimensional lattice graph. */
-CX_EXTERN CXNetworkRef CXNetworkGenerateLattice2D(CXSize rows, CXSize columns, CXSize neighborLevel, CXBool periodic, CXBool directed);
+CX_WASM_EXPORT CXNetworkRef CXNetworkGenerateLattice2D(CXSize rows, CXSize columns, CXSize neighborLevel, CXBool periodic, CXBool directed);
 
 // Adjacency access
 /** Returns the outbound neighbor container for the given node. */
-CX_EXTERN CXNeighborContainer* CXNetworkOutNeighbors(CXNetworkRef network, CXIndex node);
+CX_WASM_EXPORT CXNeighborContainer* CXNetworkOutNeighbors(CXNetworkRef network, CXIndex node);
 /** Returns the inbound neighbor container for the given node. */
-CX_EXTERN CXNeighborContainer* CXNetworkInNeighbors(CXNetworkRef network, CXIndex node);
+CX_WASM_EXPORT CXNeighborContainer* CXNetworkInNeighbors(CXNetworkRef network, CXIndex node);
 /**
  * Collects unique one-hop neighbors for one or more source nodes.
  *
@@ -435,7 +435,7 @@ CX_EXTERN CXNeighborContainer* CXNetworkInNeighbors(CXNetworkRef network, CXInde
  * - `includeSourceNodes` controls whether source nodes can appear in `outNodeSelector`.
  * - `outEdgeSelector` is optional; pass NULL to skip edge collection.
  */
-CX_EXTERN CXBool CXNetworkCollectNeighbors(
+CX_WASM_EXPORT CXBool CXNetworkCollectNeighbors(
 	CXNetworkRef network,
 	const CXIndex *sourceNodes,
 	CXSize sourceCount,
@@ -451,7 +451,7 @@ CX_EXTERN CXBool CXNetworkCollectNeighbors(
  * - `includeSourceNodes` only affects whether level-0 source nodes are included.
  * - `outEdgeSelector` is optional; pass NULL to skip edge collection.
  */
-CX_EXTERN CXBool CXNetworkCollectNeighborsAtLevel(
+CX_WASM_EXPORT CXBool CXNetworkCollectNeighborsAtLevel(
 	CXNetworkRef network,
 	const CXIndex *sourceNodes,
 	CXSize sourceCount,
@@ -467,7 +467,7 @@ CX_EXTERN CXBool CXNetworkCollectNeighborsAtLevel(
  * - `maxLevel == 0` returns only the source set when `includeSourceNodes` is true.
  * - `outEdgeSelector` is optional; pass NULL to skip edge collection.
  */
-CX_EXTERN CXBool CXNetworkCollectNeighborsUpToLevel(
+CX_WASM_EXPORT CXBool CXNetworkCollectNeighborsUpToLevel(
 	CXNetworkRef network,
 	const CXIndex *sourceNodes,
 	CXSize sourceCount,
@@ -480,40 +480,40 @@ CX_EXTERN CXBool CXNetworkCollectNeighborsUpToLevel(
 
 // Attribute management
 /** Declares a node attribute backing buffer. Dimension defaults to 1. */
-CX_EXTERN CXBool CXNetworkDefineNodeAttribute(CXNetworkRef network, const CXString name, CXAttributeType type, CXSize dimension);
+CX_WASM_EXPORT CXBool CXNetworkDefineNodeAttribute(CXNetworkRef network, const CXString name, CXAttributeType type, CXSize dimension);
 /** Declares an edge attribute backing buffer. */
-CX_EXTERN CXBool CXNetworkDefineEdgeAttribute(CXNetworkRef network, const CXString name, CXAttributeType type, CXSize dimension);
+CX_WASM_EXPORT CXBool CXNetworkDefineEdgeAttribute(CXNetworkRef network, const CXString name, CXAttributeType type, CXSize dimension);
 /** Declares a network-level attribute backing buffer. */
-CX_EXTERN CXBool CXNetworkDefineNetworkAttribute(CXNetworkRef network, const CXString name, CXAttributeType type, CXSize dimension);
+CX_WASM_EXPORT CXBool CXNetworkDefineNetworkAttribute(CXNetworkRef network, const CXString name, CXAttributeType type, CXSize dimension);
 
 /** Fetches a node attribute descriptor by name. */
-CX_EXTERN CXAttributeRef CXNetworkGetNodeAttribute(CXNetworkRef network, const CXString name);
+CX_WASM_EXPORT CXAttributeRef CXNetworkGetNodeAttribute(CXNetworkRef network, const CXString name);
 /** Fetches an edge attribute descriptor by name. */
-CX_EXTERN CXAttributeRef CXNetworkGetEdgeAttribute(CXNetworkRef network, const CXString name);
+CX_WASM_EXPORT CXAttributeRef CXNetworkGetEdgeAttribute(CXNetworkRef network, const CXString name);
 /** Fetches a network attribute descriptor by name. */
-CX_EXTERN CXAttributeRef CXNetworkGetNetworkAttribute(CXNetworkRef network, const CXString name);
+CX_WASM_EXPORT CXAttributeRef CXNetworkGetNetworkAttribute(CXNetworkRef network, const CXString name);
 /** Returns the number of node attributes currently defined on the network. */
-CX_EXTERN CXSize CXNetworkNodeAttributeCount(CXNetworkRef network);
+CX_WASM_EXPORT CXSize CXNetworkNodeAttributeCount(CXNetworkRef network);
 /** Returns the number of edge attributes currently defined on the network. */
-CX_EXTERN CXSize CXNetworkEdgeAttributeCount(CXNetworkRef network);
+CX_WASM_EXPORT CXSize CXNetworkEdgeAttributeCount(CXNetworkRef network);
 /** Returns the number of network attributes currently defined on the network. */
-CX_EXTERN CXSize CXNetworkNetworkAttributeCount(CXNetworkRef network);
+CX_WASM_EXPORT CXSize CXNetworkNetworkAttributeCount(CXNetworkRef network);
 /**
  * Returns the node attribute name at `index` in the internal dictionary iteration
  * order, or NULL when out of range.
  */
-CX_EXTERN const CXString CXNetworkNodeAttributeNameAt(CXNetworkRef network, CXSize index);
+CX_WASM_EXPORT const CXString CXNetworkNodeAttributeNameAt(CXNetworkRef network, CXSize index);
 /** Returns the edge attribute name at `index`, or NULL when out of range. */
-CX_EXTERN const CXString CXNetworkEdgeAttributeNameAt(CXNetworkRef network, CXSize index);
+CX_WASM_EXPORT const CXString CXNetworkEdgeAttributeNameAt(CXNetworkRef network, CXSize index);
 /** Returns the network attribute name at `index`, or NULL when out of range. */
-CX_EXTERN const CXString CXNetworkNetworkAttributeNameAt(CXNetworkRef network, CXSize index);
+CX_WASM_EXPORT const CXString CXNetworkNetworkAttributeNameAt(CXNetworkRef network, CXSize index);
 
 /** Returns the category dictionary for a categorical attribute, or NULL when unavailable. */
 CX_EXTERN CXStringDictionaryRef CXNetworkGetAttributeCategoryDictionary(CXNetworkRef network, CXAttributeScope scope, const CXString name);
 /** Returns how many category entries are defined for a categorical attribute. */
-CX_EXTERN CXSize CXNetworkGetAttributeCategoryDictionaryCount(CXNetworkRef network, CXAttributeScope scope, const CXString name);
+CX_WASM_EXPORT CXSize CXNetworkGetAttributeCategoryDictionaryCount(CXNetworkRef network, CXAttributeScope scope, const CXString name);
 /** Copies category ids and labels into caller-provided arrays. */
-CX_EXTERN CXBool CXNetworkGetAttributeCategoryDictionaryEntries(
+CX_WASM_EXPORT CXBool CXNetworkGetAttributeCategoryDictionaryEntries(
 	CXNetworkRef network,
 	CXAttributeScope scope,
 	const CXString name,
@@ -522,7 +522,7 @@ CX_EXTERN CXBool CXNetworkGetAttributeCategoryDictionaryEntries(
 	CXSize capacity
 );
 /** Replaces or remaps the category dictionary for a categorical attribute. */
-CX_EXTERN CXBool CXNetworkSetAttributeCategoryDictionary(
+CX_WASM_EXPORT CXBool CXNetworkSetAttributeCategoryDictionary(
 	CXNetworkRef network,
 	CXAttributeScope scope,
 	const CXString name,
@@ -532,15 +532,15 @@ CX_EXTERN CXBool CXNetworkSetAttributeCategoryDictionary(
 	CXBool remapExisting
 );
 /** Converts a string attribute into category ids using the requested sort policy. */
-CX_EXTERN CXBool CXNetworkCategorizeAttribute(CXNetworkRef network, CXAttributeScope scope, const CXString name, CXCategorySortOrder sortOrder, const CXString missingLabel);
+CX_WASM_EXPORT CXBool CXNetworkCategorizeAttribute(CXNetworkRef network, CXAttributeScope scope, const CXString name, CXCategorySortOrder sortOrder, const CXString missingLabel);
 /** Converts category ids back to string labels for the named attribute. */
-CX_EXTERN CXBool CXNetworkDecategorizeAttribute(CXNetworkRef network, CXAttributeScope scope, const CXString name, const CXString missingLabel);
+CX_WASM_EXPORT CXBool CXNetworkDecategorizeAttribute(CXNetworkRef network, CXAttributeScope scope, const CXString name, const CXString missingLabel);
 
 // Multi-category attribute helpers.
 /** Defines a multi-category attribute with optional per-entry weights. */
-CX_EXTERN CXBool CXNetworkDefineMultiCategoryAttribute(CXNetworkRef network, CXAttributeScope scope, const CXString name, CXBool hasWeights);
+CX_WASM_EXPORT CXBool CXNetworkDefineMultiCategoryAttribute(CXNetworkRef network, CXAttributeScope scope, const CXString name, CXBool hasWeights);
 /** Writes one entry of a multi-category attribute using category ids. */
-CX_EXTERN CXBool CXNetworkSetMultiCategoryEntry(
+CX_WASM_EXPORT CXBool CXNetworkSetMultiCategoryEntry(
 	CXNetworkRef network,
 	CXAttributeScope scope,
 	const CXString name,
@@ -550,7 +550,7 @@ CX_EXTERN CXBool CXNetworkSetMultiCategoryEntry(
 	const float *weights
 );
 /** Writes one entry of a multi-category attribute using category labels. */
-CX_EXTERN CXBool CXNetworkSetMultiCategoryEntryByLabels(
+CX_WASM_EXPORT CXBool CXNetworkSetMultiCategoryEntryByLabels(
 	CXNetworkRef network,
 	CXAttributeScope scope,
 	const CXString name,
@@ -560,9 +560,9 @@ CX_EXTERN CXBool CXNetworkSetMultiCategoryEntryByLabels(
 	const float *weights
 );
 /** Clears all category ids and weights for one multi-category entry. */
-CX_EXTERN CXBool CXNetworkClearMultiCategoryEntry(CXNetworkRef network, CXAttributeScope scope, const CXString name, CXIndex index);
+CX_WASM_EXPORT CXBool CXNetworkClearMultiCategoryEntry(CXNetworkRef network, CXAttributeScope scope, const CXString name, CXIndex index);
 /** Replaces the packed offset/id/weight buffers for a multi-category attribute. */
-CX_EXTERN CXBool CXNetworkSetMultiCategoryBuffers(
+CX_WASM_EXPORT CXBool CXNetworkSetMultiCategoryBuffers(
 	CXNetworkRef network,
 	CXAttributeScope scope,
 	const CXString name,
@@ -573,7 +573,7 @@ CX_EXTERN CXBool CXNetworkSetMultiCategoryBuffers(
 	const float *weights
 );
 /** Returns the [start,end) range for one entry inside the packed multi-category buffers. */
-CX_EXTERN CXBool CXNetworkGetMultiCategoryEntryRange(
+CX_WASM_EXPORT CXBool CXNetworkGetMultiCategoryEntryRange(
 	CXNetworkRef network,
 	CXAttributeScope scope,
 	const CXString name,
@@ -582,36 +582,36 @@ CX_EXTERN CXBool CXNetworkGetMultiCategoryEntryRange(
 	CXSize *outEnd
 );
 /** Returns the packed offsets buffer for a multi-category attribute. */
-CX_EXTERN uint32_t* CXNetworkGetMultiCategoryOffsets(CXNetworkRef network, CXAttributeScope scope, const CXString name);
+CX_WASM_EXPORT uint32_t* CXNetworkGetMultiCategoryOffsets(CXNetworkRef network, CXAttributeScope scope, const CXString name);
 /** Returns the packed category id buffer for a multi-category attribute. */
-CX_EXTERN uint32_t* CXNetworkGetMultiCategoryIds(CXNetworkRef network, CXAttributeScope scope, const CXString name);
+CX_WASM_EXPORT uint32_t* CXNetworkGetMultiCategoryIds(CXNetworkRef network, CXAttributeScope scope, const CXString name);
 /** Returns the packed weight buffer, or NULL when the attribute is unweighted. */
-CX_EXTERN float* CXNetworkGetMultiCategoryWeights(CXNetworkRef network, CXAttributeScope scope, const CXString name);
+CX_WASM_EXPORT float* CXNetworkGetMultiCategoryWeights(CXNetworkRef network, CXAttributeScope scope, const CXString name);
 /** Returns the number of offsets stored for a multi-category attribute. */
-CX_EXTERN CXSize CXNetworkGetMultiCategoryOffsetCount(CXNetworkRef network, CXAttributeScope scope, const CXString name);
+CX_WASM_EXPORT CXSize CXNetworkGetMultiCategoryOffsetCount(CXNetworkRef network, CXAttributeScope scope, const CXString name);
 /** Returns the number of category entries stored for a multi-category attribute. */
-CX_EXTERN CXSize CXNetworkGetMultiCategoryEntryCount(CXNetworkRef network, CXAttributeScope scope, const CXString name);
+CX_WASM_EXPORT CXSize CXNetworkGetMultiCategoryEntryCount(CXNetworkRef network, CXAttributeScope scope, const CXString name);
 /** Returns CXTrue when the multi-category attribute stores per-entry weights. */
-CX_EXTERN CXBool CXNetworkMultiCategoryHasWeights(CXNetworkRef network, CXAttributeScope scope, const CXString name);
+CX_WASM_EXPORT CXBool CXNetworkMultiCategoryHasWeights(CXNetworkRef network, CXAttributeScope scope, const CXString name);
 
 /** Returns a pointer to the raw node attribute buffer for the named attribute. */
-CX_EXTERN void* CXNetworkGetNodeAttributeBuffer(CXNetworkRef network, const CXString name);
+CX_WASM_EXPORT void* CXNetworkGetNodeAttributeBuffer(CXNetworkRef network, const CXString name);
 /** Returns a pointer to the raw edge attribute buffer for the named attribute. */
-CX_EXTERN void* CXNetworkGetEdgeAttributeBuffer(CXNetworkRef network, const CXString name);
+CX_WASM_EXPORT void* CXNetworkGetEdgeAttributeBuffer(CXNetworkRef network, const CXString name);
 /** Returns a pointer to the raw network attribute buffer for the named attribute. */
-CX_EXTERN void* CXNetworkGetNetworkAttributeBuffer(CXNetworkRef network, const CXString name);
+CX_WASM_EXPORT void* CXNetworkGetNetworkAttributeBuffer(CXNetworkRef network, const CXString name);
 
 /** Returns the byte stride between consecutive entries of an attribute. */
-CX_EXTERN CXSize CXAttributeStride(CXAttributeRef attribute);
+CX_WASM_EXPORT CXSize CXAttributeStride(CXAttributeRef attribute);
 /** Returns a pointer to the raw backing buffer for an attribute (or NULL when missing). */
-CX_EXTERN void* CXAttributeData(CXAttributeRef attribute);
+CX_WASM_EXPORT void* CXAttributeData(CXAttributeRef attribute);
 
 /**
  * Interpolates a float attribute buffer toward target values and bumps the
  * attribute version. Returns CXTrue when further interpolation steps are
  * recommended based on minDisplacementRatio.
  */
-CX_EXTERN CXBool CXAttributeInterpolateFloatBuffer(
+CX_WASM_EXPORT CXBool CXAttributeInterpolateFloatBuffer(
 	CXAttributeRef attribute,
 	const float *target,
 	CXSize targetCount,
@@ -629,7 +629,7 @@ CX_EXTERN CXBool CXAttributeInterpolateFloatBuffer(
  * `CXUnsignedIntegerAttributeType`. Returns CXFalse on allocation failure or
  * when incompatible attributes are encountered.
  */
-CX_EXTERN CXBool CXNetworkCompact(
+CX_WASM_EXPORT CXBool CXNetworkCompact(
 	CXNetworkRef network,
 	const CXString nodeOriginalIndexAttr,
 	const CXString edgeOriginalIndexAttr
@@ -641,7 +641,7 @@ CX_EXTERN CXBool CXNetworkCompact(
  *
  * Output buffer length must be at least `CXNetworkNodeCapacity(network)`.
  */
-CX_EXTERN CXBool CXNetworkMeasureDegree(
+CX_WASM_EXPORT CXBool CXNetworkMeasureDegree(
 	CXNetworkRef network,
 	CXNeighborDirection direction,
 	float *outNodeDegree
@@ -653,7 +653,7 @@ CX_EXTERN CXBool CXNetworkMeasureDegree(
  *
  * Output buffer length must be at least `CXNetworkNodeCapacity(network)`.
  */
-CX_EXTERN CXBool CXNetworkMeasureStrength(
+CX_WASM_EXPORT CXBool CXNetworkMeasureStrength(
 	CXNetworkRef network,
 	const CXString edgeWeightAttribute,
 	CXNeighborDirection direction,
@@ -669,7 +669,7 @@ CX_EXTERN CXBool CXNetworkMeasureStrength(
  *
  * Output buffer length must be at least `CXNetworkNodeCapacity(network)`.
  */
-CX_EXTERN CXBool CXNetworkMeasureLocalClusteringCoefficient(
+CX_WASM_EXPORT CXBool CXNetworkMeasureLocalClusteringCoefficient(
 	CXNetworkRef network,
 	const CXString edgeWeightAttribute,
 	CXNeighborDirection direction,
@@ -685,7 +685,7 @@ CX_EXTERN CXBool CXNetworkMeasureLocalClusteringCoefficient(
  * - `outNodeCentrality` must have one value per node capacity index.
  * - `executionMode` allows callers to force single-thread or parallel mode.
  */
-CX_EXTERN CXBool CXNetworkMeasureEigenvectorCentrality(
+CX_WASM_EXPORT CXBool CXNetworkMeasureEigenvectorCentrality(
 	CXNetworkRef network,
 	const CXString edgeWeightAttribute,
 	CXNeighborDirection direction,
@@ -712,7 +712,7 @@ CX_EXTERN CXBool CXNetworkMeasureEigenvectorCentrality(
  *
  * Returns the number of source nodes actually processed.
  */
-CX_EXTERN CXSize CXNetworkMeasureBetweennessCentrality(
+CX_WASM_EXPORT CXSize CXNetworkMeasureBetweennessCentrality(
 	CXNetworkRef network,
 	const CXString edgeWeightAttribute,
 	CXMeasurementExecutionMode executionMode,
@@ -736,7 +736,7 @@ CX_EXTERN CXSize CXNetworkMeasureBetweennessCentrality(
  * Output buffer length must be at least `CXNetworkNodeCapacity(network)`.
  * Inactive nodes receive coreness 0.
  */
-CX_EXTERN CXBool CXNetworkMeasureCoreness(
+CX_WASM_EXPORT CXBool CXNetworkMeasureCoreness(
 	CXNetworkRef network,
 	CXNeighborDirection direction,
 	CXMeasurementExecutionMode executionMode,
@@ -757,20 +757,20 @@ typedef enum {
 } CXCorenessPhase;
 
 /** Creates a steppable coreness session. */
-CX_EXTERN CXCorenessSessionRef CXCorenessSessionCreate(
+CX_WASM_EXPORT CXCorenessSessionRef CXCorenessSessionCreate(
 	CXNetworkRef network,
 	CXNeighborDirection direction,
 	CXMeasurementExecutionMode executionMode
 );
 /** Releases all resources held by a coreness session. */
-CX_EXTERN void CXCorenessSessionDestroy(CXCorenessSessionRef session);
+CX_WASM_EXPORT void CXCorenessSessionDestroy(CXCorenessSessionRef session);
 /** Advances the session by at most `budget` peeled nodes (best effort). */
-CX_EXTERN CXCorenessPhase CXCorenessSessionStep(
+CX_WASM_EXPORT CXCorenessPhase CXCorenessSessionStep(
 	CXCorenessSessionRef session,
 	CXSize budget
 );
 /** Returns current progress metrics. Any output pointer may be NULL. */
-CX_EXTERN void CXCorenessSessionGetProgress(
+CX_WASM_EXPORT void CXCorenessSessionGetProgress(
 	CXCorenessSessionRef session,
 	double *outProgressCurrent,
 	double *outProgressTotal,
@@ -784,7 +784,7 @@ CX_EXTERN void CXCorenessSessionGetProgress(
  * Finalizes a completed session, copying per-node coreness values into
  * `outNodeCoreness` (length >= nodeCapacity).
  */
-CX_EXTERN CXBool CXCorenessSessionFinalize(
+CX_WASM_EXPORT CXBool CXCorenessSessionFinalize(
 	CXCorenessSessionRef session,
 	uint32_t *outNodeCoreness,
 	CXSize outNodeCorenessCount,
@@ -808,7 +808,7 @@ typedef enum {
  *
  * Returns the number of detected components.
  */
-CX_EXTERN CXSize CXNetworkMeasureConnectedComponents(
+CX_WASM_EXPORT CXSize CXNetworkMeasureConnectedComponents(
 	CXNetworkRef network,
 	CXConnectedComponentsMode mode,
 	uint32_t *outNodeComponent,
@@ -830,19 +830,19 @@ typedef enum {
 } CXConnectedComponentsPhase;
 
 /** Creates a steppable connected-components session. */
-CX_EXTERN CXConnectedComponentsSessionRef CXConnectedComponentsSessionCreate(
+CX_WASM_EXPORT CXConnectedComponentsSessionRef CXConnectedComponentsSessionCreate(
 	CXNetworkRef network,
 	CXConnectedComponentsMode mode
 );
 /** Releases all resources held by a connected-components session. */
-CX_EXTERN void CXConnectedComponentsSessionDestroy(CXConnectedComponentsSessionRef session);
+CX_WASM_EXPORT void CXConnectedComponentsSessionDestroy(CXConnectedComponentsSessionRef session);
 /** Advances the session by at most `budget` node-visits (best effort). */
-CX_EXTERN CXConnectedComponentsPhase CXConnectedComponentsSessionStep(
+CX_WASM_EXPORT CXConnectedComponentsPhase CXConnectedComponentsSessionStep(
 	CXConnectedComponentsSessionRef session,
 	CXSize budget
 );
 /** Returns current progress metrics. Any output pointer may be NULL. */
-CX_EXTERN void CXConnectedComponentsSessionGetProgress(
+CX_WASM_EXPORT void CXConnectedComponentsSessionGetProgress(
 	CXConnectedComponentsSessionRef session,
 	double *outProgressCurrent,
 	double *outProgressTotal,
@@ -856,7 +856,7 @@ CX_EXTERN void CXConnectedComponentsSessionGetProgress(
  * Finalizes a completed session, copying per-node component ids into
  * `outNodeComponent` (length >= nodeCapacity).
  */
-CX_EXTERN CXBool CXConnectedComponentsSessionFinalize(
+CX_WASM_EXPORT CXBool CXConnectedComponentsSessionFinalize(
 	CXConnectedComponentsSessionRef session,
 	uint32_t *outNodeComponent,
 	CXSize outNodeComponentCount,
@@ -875,7 +875,7 @@ CX_EXTERN CXBool CXConnectedComponentsSessionFinalize(
  *
  * Returns CXFalse when the node is invalid/inactive or on allocation failure.
  */
-CX_EXTERN CXBool CXNetworkMeasureNodeDimension(
+CX_WASM_EXPORT CXBool CXNetworkMeasureNodeDimension(
 	CXNetworkRef network,
 	CXIndex node,
 	CXSize maxLevel,
@@ -894,7 +894,7 @@ CX_EXTERN CXBool CXNetworkMeasureNodeDimension(
  *
  * Returns the number of nodes actually measured.
  */
-CX_EXTERN CXSize CXNetworkMeasureDimension(
+CX_WASM_EXPORT CXSize CXNetworkMeasureDimension(
 	CXNetworkRef network,
 	const CXIndex *nodes,
 	CXSize nodeCount,
@@ -921,7 +921,7 @@ CX_EXTERN CXSize CXNetworkMeasureDimension(
  *
  * Returns the number of detected communities, or 0 on failure.
  */
-CX_EXTERN CXSize CXNetworkLeidenModularity(
+CX_WASM_EXPORT CXSize CXNetworkLeidenModularity(
 	CXNetworkRef network,
 	const CXString edgeWeightAttribute,
 	double resolution,
@@ -952,7 +952,7 @@ typedef enum {
  *
  * Returns NULL on failure.
  */
-CX_EXTERN CXLeidenSessionRef CXLeidenSessionCreate(
+CX_WASM_EXPORT CXLeidenSessionRef CXLeidenSessionCreate(
 	CXNetworkRef network,
 	const CXString edgeWeightAttribute,
 	double resolution,
@@ -962,20 +962,20 @@ CX_EXTERN CXLeidenSessionRef CXLeidenSessionCreate(
 );
 
 /** Releases all resources held by a Leiden session. */
-CX_EXTERN void CXLeidenSessionDestroy(CXLeidenSessionRef session);
+CX_WASM_EXPORT void CXLeidenSessionDestroy(CXLeidenSessionRef session);
 
 /**
  * Advances the session by at most `budget` node-visits (best effort).
  * Returns the current phase after stepping.
  */
-CX_EXTERN CXLeidenPhase CXLeidenSessionStep(CXLeidenSessionRef session, CXSize budget);
+CX_WASM_EXPORT CXLeidenPhase CXLeidenSessionStep(CXLeidenSessionRef session, CXSize budget);
 
 	/**
 	 * Returns current progress metrics. Any output pointer may be NULL.
 	 * `outProgressCurrent` and `outProgressTotal` are best-effort and may change
 	 * as the algorithm advances (i.e. the total may be revised).
 	 */
-	CX_EXTERN void CXLeidenSessionGetProgress(
+	CX_WASM_EXPORT void CXLeidenSessionGetProgress(
 		CXLeidenSessionRef session,
 		double *outProgressCurrent,
 		double *outProgressTotal,
@@ -995,7 +995,7 @@ CX_EXTERN CXLeidenPhase CXLeidenSessionStep(CXLeidenSessionRef session, CXSize b
  *
  * Returns CXFalse if the session has not completed or on failure.
  */
-CX_EXTERN CXBool CXLeidenSessionFinalize(
+CX_WASM_EXPORT CXBool CXLeidenSessionFinalize(
 	CXLeidenSessionRef session,
 	const CXString outNodeCommunityAttribute,
 	double *outModularity,
@@ -1003,27 +1003,27 @@ CX_EXTERN CXBool CXLeidenSessionFinalize(
 );
 
 /** Removes a sparse node attribute and its storage. */
-CX_EXTERN CXBool CXNetworkRemoveNodeAttribute(CXNetworkRef network, const CXString name);
+CX_WASM_EXPORT CXBool CXNetworkRemoveNodeAttribute(CXNetworkRef network, const CXString name);
 /** Removes a sparse edge attribute and its storage. */
-CX_EXTERN CXBool CXNetworkRemoveEdgeAttribute(CXNetworkRef network, const CXString name);
+CX_WASM_EXPORT CXBool CXNetworkRemoveEdgeAttribute(CXNetworkRef network, const CXString name);
 /** Removes a sparse network attribute and its storage. */
-CX_EXTERN CXBool CXNetworkRemoveNetworkAttribute(CXNetworkRef network, const CXString name);
+CX_WASM_EXPORT CXBool CXNetworkRemoveNetworkAttribute(CXNetworkRef network, const CXString name);
 /** Returns the version counter for an attribute descriptor. */
-CX_EXTERN uint64_t CXAttributeVersion(CXAttributeRef attribute);
+CX_WASM_EXPORT uint64_t CXAttributeVersion(CXAttributeRef attribute);
 /** Returns the node topology version (increments on topology edits and repacks). */
-CX_EXTERN uint64_t CXNetworkNodeTopologyVersion(CXNetworkRef network);
+CX_WASM_EXPORT uint64_t CXNetworkNodeTopologyVersion(CXNetworkRef network);
 /** Returns the edge topology version. */
-CX_EXTERN uint64_t CXNetworkEdgeTopologyVersion(CXNetworkRef network);
+CX_WASM_EXPORT uint64_t CXNetworkEdgeTopologyVersion(CXNetworkRef network);
 /** Manually bumps a node attribute version and returns the new value. */
-CX_EXTERN uint64_t CXNetworkBumpNodeAttributeVersion(CXNetworkRef network, const CXString name);
+CX_WASM_EXPORT uint64_t CXNetworkBumpNodeAttributeVersion(CXNetworkRef network, const CXString name);
 /** Manually bumps an edge attribute version and returns the new value. */
-CX_EXTERN uint64_t CXNetworkBumpEdgeAttributeVersion(CXNetworkRef network, const CXString name);
+CX_WASM_EXPORT uint64_t CXNetworkBumpEdgeAttributeVersion(CXNetworkRef network, const CXString name);
 /** Manually bumps a network attribute version and returns the new value. */
-CX_EXTERN uint64_t CXNetworkBumpNetworkAttributeVersion(CXNetworkRef network, const CXString name);
+CX_WASM_EXPORT uint64_t CXNetworkBumpNetworkAttributeVersion(CXNetworkRef network, const CXString name);
 /** Returns the min/max active node indices as [start,end). */
-CX_EXTERN CXBool CXNetworkGetNodeValidRange(CXNetworkRef network, CXSize *start, CXSize *end);
+CX_WASM_EXPORT CXBool CXNetworkGetNodeValidRange(CXNetworkRef network, CXSize *start, CXSize *end);
 /** Returns the min/max active edge indices as [start,end). */
-CX_EXTERN CXBool CXNetworkGetEdgeValidRange(CXNetworkRef network, CXSize *start, CXSize *end);
+CX_WASM_EXPORT CXBool CXNetworkGetEdgeValidRange(CXNetworkRef network, CXSize *start, CXSize *end);
 
 /**
  * Builds an induced filtered subgraph from optional node/edge filters.
@@ -1034,7 +1034,7 @@ CX_EXTERN CXBool CXNetworkGetEdgeValidRange(CXNetworkRef network, CXSize *start,
  *   (edges with at least one endpoint outside `outNodeSelector` are removed).
  * - Output order follows native active index order.
  */
-CX_EXTERN CXBool CXNetworkBuildFilteredSubgraph(
+CX_WASM_EXPORT CXBool CXNetworkBuildFilteredSubgraph(
 	CXNetworkRef network,
 	CXNodeSelectorRef nodeFilter,
 	CXEdgeSelectorRef edgeFilter,
@@ -1045,44 +1045,44 @@ CX_EXTERN CXBool CXNetworkBuildFilteredSubgraph(
 
 // Selector utilities
 /** Creates a selector object for nodes with an optional initial capacity. */
-CX_EXTERN CXNodeSelectorRef CXNodeSelectorCreate(CXSize initialCapacity);
+CX_WASM_EXPORT CXNodeSelectorRef CXNodeSelectorCreate(CXSize initialCapacity);
 /** Releases all heap memory associated with a node selector. */
-CX_EXTERN void CXNodeSelectorDestroy(CXNodeSelectorRef selector);
+CX_WASM_EXPORT void CXNodeSelectorDestroy(CXNodeSelectorRef selector);
 /** Clears all indices from a node selector without releasing its capacity. */
-CX_EXTERN CXBool CXNodeSelectorClear(CXNodeSelectorRef selector);
+CX_WASM_EXPORT CXBool CXNodeSelectorClear(CXNodeSelectorRef selector);
 /** Populates the selector with every active node. */
-CX_EXTERN CXBool CXNodeSelectorFillAll(CXNodeSelectorRef selector, CXNetworkRef network);
+CX_WASM_EXPORT CXBool CXNodeSelectorFillAll(CXNodeSelectorRef selector, CXNetworkRef network);
 /** Fills the selector with the provided node indices. */
-CX_EXTERN CXBool CXNodeSelectorFillFromArray(CXNodeSelectorRef selector, const CXIndex *indices, CXSize count);
+CX_WASM_EXPORT CXBool CXNodeSelectorFillFromArray(CXNodeSelectorRef selector, const CXIndex *indices, CXSize count);
 /** Removes invalid/inactive indices in-place from a node selector. */
-CX_EXTERN CXBool CXNodeSelectorFilterActive(CXNodeSelectorRef selector, CXNetworkRef network);
+CX_WASM_EXPORT CXBool CXNodeSelectorFilterActive(CXNodeSelectorRef selector, CXNetworkRef network);
 /** Intersects a node selector in-place with another selector (active indices only). */
-CX_EXTERN CXBool CXNodeSelectorIntersect(CXNodeSelectorRef selector, CXNodeSelectorRef other, CXNetworkRef network);
+CX_WASM_EXPORT CXBool CXNodeSelectorIntersect(CXNodeSelectorRef selector, CXNodeSelectorRef other, CXNetworkRef network);
 /** Returns a pointer to the selector's contiguous index data. */
-CX_EXTERN CXIndex* CXNodeSelectorData(CXNodeSelectorRef selector);
+CX_WASM_EXPORT CXIndex* CXNodeSelectorData(CXNodeSelectorRef selector);
 /** Returns how many indices are currently stored in the selector. */
-CX_EXTERN CXSize CXNodeSelectorCount(CXNodeSelectorRef selector);
+CX_WASM_EXPORT CXSize CXNodeSelectorCount(CXNodeSelectorRef selector);
 
 /** Creates a selector object for edges. */
-CX_EXTERN CXEdgeSelectorRef CXEdgeSelectorCreate(CXSize initialCapacity);
+CX_WASM_EXPORT CXEdgeSelectorRef CXEdgeSelectorCreate(CXSize initialCapacity);
 /** Releases all heap memory associated with an edge selector. */
-CX_EXTERN void CXEdgeSelectorDestroy(CXEdgeSelectorRef selector);
+CX_WASM_EXPORT void CXEdgeSelectorDestroy(CXEdgeSelectorRef selector);
 /** Clears all indices from an edge selector without releasing its capacity. */
-CX_EXTERN CXBool CXEdgeSelectorClear(CXEdgeSelectorRef selector);
+CX_WASM_EXPORT CXBool CXEdgeSelectorClear(CXEdgeSelectorRef selector);
 /** Populates the selector with every active edge. */
-CX_EXTERN CXBool CXEdgeSelectorFillAll(CXEdgeSelectorRef selector, CXNetworkRef network);
+CX_WASM_EXPORT CXBool CXEdgeSelectorFillAll(CXEdgeSelectorRef selector, CXNetworkRef network);
 /** Fills the selector with the provided edge indices. */
-CX_EXTERN CXBool CXEdgeSelectorFillFromArray(CXEdgeSelectorRef selector, const CXIndex *indices, CXSize count);
+CX_WASM_EXPORT CXBool CXEdgeSelectorFillFromArray(CXEdgeSelectorRef selector, const CXIndex *indices, CXSize count);
 /** Removes invalid/inactive indices in-place from an edge selector. */
-CX_EXTERN CXBool CXEdgeSelectorFilterActive(CXEdgeSelectorRef selector, CXNetworkRef network);
+CX_WASM_EXPORT CXBool CXEdgeSelectorFilterActive(CXEdgeSelectorRef selector, CXNetworkRef network);
 /** Intersects an edge selector in-place with another selector (active indices only). */
-CX_EXTERN CXBool CXEdgeSelectorIntersect(CXEdgeSelectorRef selector, CXEdgeSelectorRef other, CXNetworkRef network);
+CX_WASM_EXPORT CXBool CXEdgeSelectorIntersect(CXEdgeSelectorRef selector, CXEdgeSelectorRef other, CXNetworkRef network);
 /** Keeps only active edges whose endpoints are both present in `nodeSelector`. */
-CX_EXTERN CXBool CXEdgeSelectorFilterByNodes(CXEdgeSelectorRef selector, CXNetworkRef network, CXNodeSelectorRef nodeSelector);
+CX_WASM_EXPORT CXBool CXEdgeSelectorFilterByNodes(CXEdgeSelectorRef selector, CXNetworkRef network, CXNodeSelectorRef nodeSelector);
 /** Returns a pointer to the selector's index data. */
-CX_EXTERN CXIndex* CXEdgeSelectorData(CXEdgeSelectorRef selector);
+CX_WASM_EXPORT CXIndex* CXEdgeSelectorData(CXEdgeSelectorRef selector);
 /** Returns how many indices are currently stored in the selector. */
-CX_EXTERN CXSize CXEdgeSelectorCount(CXEdgeSelectorRef selector);
+CX_WASM_EXPORT CXSize CXEdgeSelectorCount(CXEdgeSelectorRef selector);
 
 #include "CXNetworkBXNet.h"
 #include "CXNetworkGT.h"

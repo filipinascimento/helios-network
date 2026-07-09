@@ -118,7 +118,7 @@ The pattern is:
    - `SessionGetProgress(session, ...)` (write a small POD progress struct into out-pointers)
    - `SessionFinalize(session, ...) -> ok`
    - `SessionDestroy(session)`
-3. Add the `_Session*` functions to `scripts/exported-functions.txt`, then rebuild WASM.
+3. Mark the `_Session*` declarations with `CX_WASM_EXPORT`, then rebuild WASM. The Emscripten export list is generated from those header markers.
 
 Progress should be **small and fixed-size** (numbers written into out-pointers), so JS can read it via `HEAP*` without creating large copies.
 

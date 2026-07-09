@@ -117,11 +117,11 @@ CXBool CXNeighborContainerRemoveEdgesFromSet(CXNeighborContainer *container, CXU
 /** Removes a batch of edges supplied as an array. */
 CXBool CXNeighborContainerRemoveEdgesFromArray(CXNeighborContainer *container, const CXIndex *edgeArray, CXSize edgeCount);
 /** Returns the number of neighbours stored in the container. */
-CXSize CXNeighborContainerCount(const CXNeighborContainer *container);
+CX_WASM_EXPORT CXSize CXNeighborContainerCount(const CXNeighborContainer *container);
 /** Copies neighbour node ids into `outNodes`. */
-CXSize CXNeighborContainerGetNodes(const CXNeighborContainer *container, CXIndex *outNodes, CXSize maxCount);
+CX_WASM_EXPORT CXSize CXNeighborContainerGetNodes(const CXNeighborContainer *container, CXIndex *outNodes, CXSize maxCount);
 /** Copies neighbour edge ids into `outEdges`. */
-CXSize CXNeighborContainerGetEdges(const CXNeighborContainer *container, CXIndex *outEdges, CXSize maxCount);
+CX_WASM_EXPORT CXSize CXNeighborContainerGetEdges(const CXNeighborContainer *container, CXIndex *outEdges, CXSize maxCount);
 
 // Iteration ------------------------------------------------------------------
 /**

@@ -15,7 +15,7 @@ struct CXNetwork;
  * @param path Path to the XNET file on disk.
  * @return Newly allocated network when successful, otherwise NULL.
  */
-CX_EXTERN struct CXNetwork* CXNetworkReadXNet(const char *path);
+CX_WASM_EXPORT struct CXNetwork* CXNetworkReadXNet(const char *path);
 
 /**
  * Serializes a network using the XNET 1.0.0 human-readable container.
@@ -28,7 +28,7 @@ CX_EXTERN struct CXNetwork* CXNetworkReadXNet(const char *path);
  * @param path Output path for the `.xnet` file.
  * @return CXTrue on success, CXFalse on failure.
  */
-CX_EXTERN CXBool CXNetworkWriteXNet(struct CXNetwork *network, const char *path);
+CX_WASM_EXPORT CXBool CXNetworkWriteXNet(struct CXNetwork *network, const char *path);
 /**
  * Serializes an XNET file while allowing or ignoring selected attributes.
  *
@@ -38,7 +38,7 @@ CX_EXTERN CXBool CXNetworkWriteXNet(struct CXNetwork *network, const char *path)
  * @param path Output path for the `.xnet` file.
  * @return CXTrue on success, CXFalse on failure.
  */
-CX_EXTERN CXBool CXNetworkWriteXNetFiltered(struct CXNetwork *network,
+CX_WASM_EXPORT CXBool CXNetworkWriteXNetFiltered(struct CXNetwork *network,
 	const char *path,
 	const char **nodeAllow,
 	size_t nodeAllowCount,

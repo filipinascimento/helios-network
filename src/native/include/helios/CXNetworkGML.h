@@ -18,7 +18,7 @@ struct CXNetwork;
  * @param path Path to the `.gml` file on disk.
  * @return Newly allocated network when successful, otherwise NULL.
  */
-CX_EXTERN struct CXNetwork* CXNetworkReadGML(const char *path);
+CX_WASM_EXPORT struct CXNetwork* CXNetworkReadGML(const char *path);
 
 /**
  * Serializes a network as GML.
@@ -30,7 +30,7 @@ CX_EXTERN struct CXNetwork* CXNetworkReadGML(const char *path);
  * @param path Output path for the `.gml` file.
  * @return CXTrue on success, CXFalse on failure.
  */
-CX_EXTERN CXBool CXNetworkWriteGML(struct CXNetwork *network, const char *path);
+CX_WASM_EXPORT CXBool CXNetworkWriteGML(struct CXNetwork *network, const char *path);
 
 #ifdef __cplusplus
 } // extern "C"

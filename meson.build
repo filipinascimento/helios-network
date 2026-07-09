@@ -1,5 +1,5 @@
 project('helios-network', 'c',
-  version : '0.10.3',
+  version : '0.10.4',
   default_options : ['c_std=c17']
 )
 
@@ -69,7 +69,6 @@ exported_functions_output = run_command(
   py,
   files('scripts/exported-functions.py'),
   '--format', 'lines',
-  '--file', files('scripts/exported-functions.txt'),
   check: true
 ).stdout().strip()
 exported_functions = exported_functions_output == '' ? [] : exported_functions_output.split('\n')
