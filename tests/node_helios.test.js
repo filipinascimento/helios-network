@@ -456,8 +456,21 @@ describe('HeliosNetwork (Node runtime)', () => {
 			expect(net.hasNodeIndices(nodes)).toEqual([true, false, true]);
 			expect(net.hasEdgeIndices(edges)).toEqual([false, false]); // node removal clears incident edges
 
+			for (const [batch, scalar] of [['hasNodeIndices', 'hasNodeIndex'], ['hasEdgeIndices', 'hasEdgeIndex']]) {
+				const ids = [0, 1, 0, 2, -1, 1.5, NaN, Infinity, 2 ** 32, '0', null, 0xffffffff];
+				expect(net[batch](ids.values())).toEqual(ids.map(id => net[scalar](id)));
+				const typed = Uint32Array.of(2, 0, 1, 2, 0xffffffff);
+				expect(net.withBufferAccess(() => net[batch](typed))).toEqual(Array.from(typed, id => net[scalar](id)));
+			}
+
 			const mixedNodes = [nodes[0], -1, 1.5, 9999];
 			expect(net.hasNodeIndices(mixedNodes)).toEqual([true, false, false, false]);
+			function* growingIds() {
+				yield 0;
+				const added = net.addNodes(512);
+				yield added[added.length - 1];
+			}
+			expect(net.hasNodeIndices(growingIds())).toEqual([true, true]);
 		} finally {
 			net.dispose();
 		}

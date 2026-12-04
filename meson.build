@@ -95,11 +95,21 @@ emcc_args = [
   '-s', 'MAXIMUM_MEMORY=4gb',
 ]
 
+# Compile the force adjacency passes with optimization before the WASM link.
+force_topology = static_library(
+  'force-topology',
+  'src/native/src/CXNetworkForceTopology.c',
+  include_directories: include_dirs,
+  override_options: ['optimization=3'],
+  install: false,
+)
+
 cxnetwork_js = executable(
   'CXNetwork',
   cvnetwork_src,
   include_directories: include_dirs,
   dependencies: [zlib_dep],
+  link_with: force_topology,
   override_options: ['c_std=c17'],
   install: false,
   link_args: ['-Wl,--whole-archive'] + emcc_args,

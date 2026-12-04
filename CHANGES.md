@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Batch node and edge membership queries read the existing WASM activity buffer once per batch. GPU force topology packing reads unfiltered membership directly from this buffer and preserves contiguous upload columns while filling adjacency.
+
+- Added a WASM-owned packed adjacency cache for GPU force layouts. It preserves active edge order for prefix sampling and includes either original edge IDs or normalized UMAP scalars when requested.
+
 ## 2026-07-09
 
 - Added native `filterSubgraph({ minComponentSize })` pruning so JS/WASM callers can keep only filtered connected components above a size threshold without materializing component arrays in JavaScript.

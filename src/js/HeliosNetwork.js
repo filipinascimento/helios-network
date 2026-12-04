@@ -3651,6 +3651,7 @@ export class HeliosNetwork extends BaseEventTarget {
 		this._activeEdgeIndexBuffer = { ptr: 0, capacity: 0, count: 0, version: 0, dirty: true };
 		this._activeNodeIndexDirtyRange = null;
 		this._activeEdgeIndexDirtyRange = null;
+		this._forceTopology = null;
 		this._localVersions = new Map();
 		this._layoutStrengthMetric = {
 			name: LAYOUT_STRENGTH_ATTRIBUTE,
@@ -3841,6 +3842,7 @@ export class HeliosNetwork extends BaseEventTarget {
 			}
 			this._disposeActiveIndexBuffer('node');
 			this._disposeActiveIndexBuffer('edge');
+			this._forceTopology = null;
 			this.module._CXFreeNetwork(this.ptr);
 			this.ptr = 0;
 			this._disposed = true;
@@ -4055,13 +4057,29 @@ export class HeliosNetwork extends BaseEventTarget {
 	 * @returns {boolean[]}
 	 */
 	hasNodeIndices(indices) {
+		return this._hasActiveIndices(indices, 'node');
+	}
+
+	_hasActiveIndices(indices, scope) {
 		this._ensureActive();
-		const list = Array.from(indices || []);
-		const result = new Array(list.length);
-		for (let i = 0; i < list.length; i += 1) {
-			result[i] = this.hasNodeIndex(list[i]);
-		}
-		return result;
+		// Materialize arbitrary iterators before borrowing the WASM activity buffer.
+		const ids = indices instanceof Uint32Array && indices[Symbol.iterator] === Uint32Array.prototype[Symbol.iterator]
+			? indices : Array.from(indices || []);
+		const result = new Array(ids.length);
+		if (!ids.length) return result;
+		const nodes = scope === 'node';
+		return this.withBufferAccess(() => {
+			const capacity = nodes ? this.nodeCapacity : this.edgeCapacity;
+			const ptr = nodes ? this.module._CXNetworkNodeActivityBuffer(this.ptr)
+				: this.module._CXNetworkEdgeActivityBuffer(this.ptr);
+			const activity = new Uint8Array(this.module.HEAPU8.buffer, ptr >>> 0, capacity);
+			for (let i = 0; i < result.length; i++) {
+				const id = ids[i];
+				// Preserve the scalar API's type/negative check and its WASM i32 coercion.
+				result[i] = typeof id === 'number' && !(id < 0) && activity[id >>> 0] === 1;
+			}
+			return result;
+		});
 	}
 
 	/**
@@ -4104,13 +4122,7 @@ export class HeliosNetwork extends BaseEventTarget {
 	 * @returns {boolean[]}
 	 */
 	hasEdgeIndices(indices) {
-		this._ensureActive();
-		const list = Array.from(indices || []);
-		const result = new Array(list.length);
-		for (let i = 0; i < list.length; i += 1) {
-			result[i] = this.hasEdgeIndex(list[i]);
-		}
-		return result;
+		return this._hasActiveIndices(indices, 'edge');
 	}
 
 	/**
@@ -4273,6 +4285,98 @@ export class HeliosNetwork extends BaseEventTarget {
 		this._ensureActive();
 		const ptr = this.module._CXNetworkEdgesBuffer(this.ptr);
 		return new Uint32Array(this.module.HEAPU32.buffer, ptr, this.edgeCapacity * 2);
+	}
+
+	/** @internal Whether this network's WASM build supports packed GPU force topology. */
+	get __heliosSupportsForceTopology() {
+		return typeof this.module._CXNetworkPrepareForceTopology === 'function';
+	}
+
+	/** @internal Prepares the ordered force adjacency before entering a buffer access session. */
+	__heliosPrepareForceTopology({
+		nodeSelector = null,
+		edgeSelector = null,
+		selectionVersion = null,
+		includeEdgeIds = false,
+		umapEpochs = 0,
+		edgeWeightAttribute = null,
+		nodeMassAttribute = null,
+	} = {}) {
+		this._assertCanAllocate('packed force topology');
+		this._ensureActive();
+		const selectorPointer = (selector, scope) => {
+			if (!selector) return 0;
+			if (selector.network !== this || selector._scope !== scope || !selector.ptr) {
+				throw new Error(`Expected a live ${scope} selector for this network`);
+			}
+			return selector._fullCoverage ? 0 : selector.ptr;
+		};
+		const resolveAttribute = (scope, name) => {
+			if (!(umapEpochs > 0) || !name) return null;
+			const meta = this._ensureAttributeMetadata(scope, name);
+			if (!meta) throw new Error(`Unknown ${scope} attribute "${name}"`);
+			if (meta.type === AttributeType.MultiCategory) {
+				throw new Error(`Expected a scalar ${scope} attribute for force topology`);
+			}
+			return meta;
+		};
+		const nodePtr = selectorPointer(nodeSelector, 'node');
+		const edgePtr = selectorPointer(edgeSelector, 'edge');
+		const weight = resolveAttribute('edge', edgeWeightAttribute);
+		const mass = resolveAttribute('node', nodeMassAttribute);
+		const versions = this.getTopologyVersions();
+		const key = [
+			versions.node, versions.edge,
+			this._activeNodeIndexOrderVersion, this._activeEdgeIndexOrderVersion,
+			nodeSelector, edgeSelector, selectionVersion, includeEdgeIds, umapEpochs,
+			weight, weight ? this.getEdgeAttributeVersion(edgeWeightAttribute) : 0,
+			mass, mass ? this.getNodeAttributeVersion(nodeMassAttribute) : 0,
+		];
+		const previous = this._forceTopology;
+		const canReuse = (!nodePtr && !edgePtr) || selectionVersion != null;
+		if (canReuse && previous && key.every((value, i) => value === previous.key[i])) {
+			return previous;
+		}
+		this._forceTopology = null;
+		if (!this.module._CXNetworkPrepareForceTopology(
+			this.ptr, nodePtr, edgePtr, includeEdgeIds, umapEpochs, weight?.attributePtr ?? 0, mass?.attributePtr ?? 0,
+		)) {
+			throw new Error('Failed to prepare packed force topology');
+		}
+		this._forceTopology = {
+			key,
+			includeEdgeIds,
+			umapEpochs,
+			nodeCapacity: this.nodeCapacity,
+			neighborLength: this.module._CXNetworkForceTopologyNeighborCount(this.ptr) >>> 0,
+			allocatedBytes: this.module._CXNetworkForceTopologyAllocatedBytes(this.ptr),
+		};
+		return this._forceTopology;
+	}
+
+	/** @internal Returns borrowed views of the latest pack from the current WASM heap. */
+	__heliosGetForceTopology(prepared) {
+		this._assertInsideBufferAccess('packed force topology');
+		this._ensureActive();
+		if (!prepared || prepared !== this._forceTopology) throw new Error('Stale packed force topology');
+		const { nodeCapacity, neighborLength, includeEdgeIds, umapEpochs } = prepared;
+		const view = (field, length, Type = Uint32Array) => {
+			const pointer = length ? this.module._CXNetworkForceTopologyBuffer(this.ptr, field) >>> 0 : 0;
+			return pointer ? new Type(this.module.HEAPU32.buffer, pointer, length) : new Type();
+		};
+		// Field ids follow CXForceTopologyBuffer in CXNetwork.h.
+		const umapScalars = view(5, umapEpochs > 0 ? nodeCapacity + neighborLength : 0, Float32Array);
+		return {
+			activeMask: view(0, nodeCapacity),
+			neighborStarts: view(1, nodeCapacity),
+			neighborCounts: view(2, nodeCapacity),
+			neighbors: view(3, neighborLength),
+			neighborEdges: view(4, includeEdgeIds ? neighborLength : 0),
+			umapScalars,
+			nodeMass: umapScalars.subarray(0, nodeCapacity),
+			neighborWeights: umapScalars.subarray(nodeCapacity),
+			neighborLength,
+		};
 	}
 
 	/**

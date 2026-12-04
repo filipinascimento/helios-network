@@ -201,6 +201,7 @@ typedef struct CXNetwork {
 	CXBool edgeValidRangeDirty;
 	uint64_t nodeTopologyVersion;
 	uint64_t edgeTopologyVersion;
+	struct CXForceTopology *forceTopology;
 } CXNetwork;
 
 typedef CXNetwork* CXNetworkRef;
@@ -217,6 +218,24 @@ typedef struct {
 
 typedef CXSelector* CXNodeSelectorRef;
 typedef CXSelector* CXEdgeSelectorRef;
+
+typedef enum {
+	CXForceTopologyActiveMask,
+	CXForceTopologyStarts,
+	CXForceTopologyCounts,
+	CXForceTopologyNeighbors,
+	CXForceTopologyNeighborEdges,
+	CXForceTopologyUmapScalars
+} CXForceTopologyBuffer;
+
+/** Packs bidirectional, non-self adjacency in active edge order. Null selectors use the current native active indices. */
+CX_WASM_EXPORT CXBool CXNetworkPrepareForceTopology(CXNetworkRef network, CXNodeSelectorRef nodes, CXEdgeSelectorRef edges, CXBool includeEdgeIds, double umapEpochs, CXAttributeRef edgeWeight, CXAttributeRef nodeMass);
+/** Returns a borrowed packed buffer, valid until the next preparation or network destruction. */
+CX_WASM_EXPORT const void *CXNetworkForceTopologyBuffer(CXNetworkRef network, CXForceTopologyBuffer buffer);
+CX_WASM_EXPORT uint32_t CXNetworkForceTopologyNeighborCount(CXNetworkRef network);
+CX_WASM_EXPORT double CXNetworkForceTopologyAllocatedBytes(CXNetworkRef network);
+/** Releases storage owned by the cached force topology. */
+void CXNetworkDisposeForceTopology(CXNetworkRef network);
 
 /**
  * Evaluates a query string against the network, populating the provided selector.

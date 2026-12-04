@@ -1023,6 +1023,7 @@ void CXFreeNetwork(CXNetworkRef network) {
 	if (!network) {
 		return;
 	}
+	CXNetworkDisposeForceTopology(network);
 
 	if (network->nodes) {
 		for (CXSize i = 0; i < network->nodeCapacity; i++) {
