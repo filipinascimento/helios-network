@@ -1,5 +1,5 @@
 project('helios-network', 'c',
-  version : '0.11.0',
+  version : '0.11.1',
   default_options : ['c_std=c17']
 )
 

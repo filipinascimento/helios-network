@@ -92,6 +92,10 @@ jobs:
         if: runner.os == 'Linux'
         run: python -m build python --sdist --outdir dist
 
+      - name: Verify that the source distribution builds independently
+        if: runner.os == 'Linux'
+        run: python -m pip wheel --no-deps dist/*.tar.gz --wheel-dir "${{ runner.temp }}/sdist-wheel"
+
       - name: Build wheels
         run: python -m cibuildwheel python --output-dir dist
 

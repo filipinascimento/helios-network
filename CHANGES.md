@@ -1,5 +1,9 @@
 # CHANGES
 
+## 0.11.1
+
+- Include native sources, headers, and licenses in the Python source distribution so pip can build Helios Network without a repository checkout. The release workflow now builds a wheel from the source archive before publishing.
+
 ## 0.11.0
 
 - Batch node and edge membership queries read the existing WASM activity buffer once per batch. GPU force topology packing reads unfiltered membership directly from this buffer and preserves contiguous upload columns while filling adjacency.
