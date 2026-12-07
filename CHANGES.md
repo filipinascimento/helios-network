@@ -1,6 +1,6 @@
 # CHANGES
 
-## Unreleased
+## 0.11.0
 
 - Batch node and edge membership queries read the existing WASM activity buffer once per batch. GPU force topology packing reads unfiltered membership directly from this buffer and preserves contiguous upload columns while filling adjacency.
 
