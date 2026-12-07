@@ -232,7 +232,9 @@ typedef enum {
 CX_WASM_EXPORT CXBool CXNetworkPrepareForceTopology(CXNetworkRef network, CXNodeSelectorRef nodes, CXEdgeSelectorRef edges, CXBool includeEdgeIds, double umapEpochs, CXAttributeRef edgeWeight, CXAttributeRef nodeMass);
 /** Returns a borrowed packed buffer, valid until the next preparation or network destruction. */
 CX_WASM_EXPORT const void *CXNetworkForceTopologyBuffer(CXNetworkRef network, CXForceTopologyBuffer buffer);
+/** Returns the number of entries in the prepared neighbor array, or zero without a valid topology. */
 CX_WASM_EXPORT uint32_t CXNetworkForceTopologyNeighborCount(CXNetworkRef network);
+/** Returns the total bytes allocated for the cached topology and its buffers. */
 CX_WASM_EXPORT double CXNetworkForceTopologyAllocatedBytes(CXNetworkRef network);
 /** Releases storage owned by the cached force topology. */
 void CXNetworkDisposeForceTopology(CXNetworkRef network);
