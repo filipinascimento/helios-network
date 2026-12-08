@@ -1,4 +1,5 @@
 #include "CXNetwork.h"
+#include "CXEdgeLanes.h"
 #include <math.h>
 
 // Internal helpers -----------------------------------------------------------
@@ -940,12 +941,17 @@ static CXBool CXNetworkEnsureEdgeCapacity(CXNetworkRef network, CXSize required)
 		}
 	}
 
-	CXEdge *newEdges = calloc(newCapacity, sizeof(CXEdge));
+	size_t bytesPerSlot = sizeof(CXEdge) + (network->edgeLaneTailAllocated ? sizeof(float) : 0);
+	if (newCapacity > (SIZE_MAX - sizeof(float)) / bytesPerSlot) return CXFalse;
+	CXEdge *newEdges = calloc(1, newCapacity * bytesPerSlot + (network->edgeLaneTailAllocated && (newCapacity & 1) ? sizeof(float) : 0));
 	if (!newEdges) {
 		return CXFalse;
 	}
 	if (network->edges) {
 		memcpy(newEdges, network->edges, sizeof(CXEdge) * network->edgeCapacity);
+		if (network->edgeLaneTailAllocated) {
+			memcpy(newEdges + newCapacity, network->edges + network->edgeCapacity, network->edgeCapacity * sizeof(float));
+		}
 	}
 	CXBool *newActive = calloc(newCapacity, sizeof(CXBool));
 	if (!newActive) {
@@ -976,72 +982,10 @@ static CXBool CXNetworkEnsureEdgeCapacity(CXNetworkRef network, CXSize required)
 	free(network->edges);
 	free(network->edgeActive);
 	network->edges = newEdges;
-	network->edgeLaneTailAllocated = CXFalse;
+	if (network->edgeLanes) CXEdgeLanesResized(network);
 	network->edgeActive = newActive;
 	network->edgeCapacity = newCapacity;
 	return CXTrue;
-}
-
-typedef struct {
-	CXIndex low, high, id;
-} CXLaneEdge;
-
-static int CXCompareLaneEdges(const void *a, const void *b) {
-	const CXLaneEdge *x = a, *y = b;
-	if (x->low != y->low) return x->low < y->low ? -1 : 1;
-	if (x->high != y->high) return x->high < y->high ? -1 : 1;
-	return (x->id > y->id) - (x->id < y->id);
-}
-
-int CXNetworkPrepareEdgeLanes(CXNetworkRef network) {
-	if (!network || network->edgeCount < 2) return 0;
-	if (network->edgeCount > SIZE_MAX / sizeof(CXLaneEdge)) return -1;
-	CXLaneEdge *keys = malloc(network->edgeCount * sizeof(*keys));
-	if (!keys) return -1;
-	CXSize count = 0;
-	const CXIndex *ids = CXNetworkActiveEdgeIndices(network);
-	if (!ids) { free(keys); return -1; }
-	for (CXSize i = 0; i < network->edgeCount; ++i) {
-		CXIndex id = ids[i];
-		CXEdge e = network->edges[id];
-		if (e.from == e.to) continue;
-		keys[count++] = (CXLaneEdge){ e.from < e.to ? e.from : e.to, e.from < e.to ? e.to : e.from, id };
-	}
-	qsort(keys, count, sizeof(*keys), CXCompareLaneEdges);
-	float *lanes = NULL;
-	for (CXSize first = 0, end; first < count; first = end) {
-		end = first + 1;
-		while (end < count && keys[end].low == keys[first].low && keys[end].high == keys[first].high) ++end;
-		if (end - first == 1) continue;
-		if (!lanes) {
-			const size_t capacity = network->edgeCapacity;
-			if (capacity > (SIZE_MAX - sizeof(float)) / (sizeof(CXEdge) + sizeof(float))) { free(keys); return -1; }
-			// Round to a complete RG32UI texel for the WebGL2 upload.
-			const size_t laneBytes = (capacity + (capacity & 1)) * sizeof(float);
-			if (!network->edgeLaneTailAllocated) {
-				CXEdge *storage = realloc(network->edges, capacity * sizeof(CXEdge) + laneBytes);
-				if (!storage) { free(keys); return -1; }
-				network->edges = storage;
-				network->edgeLaneTailAllocated = CXTrue;
-			}
-			lanes = (float *)(network->edges + capacity);
-			memset(lanes, 0, laneBytes);
-		}
-		CXSize forward = 0, f = 0, r = 0;
-		for (CXSize i = first; i < end; ++i) forward += network->edges[keys[i].id].from == keys[first].low;
-		const CXSize reverse = end - first - forward;
-		for (CXSize i = first; i < end; ++i) {
-			const CXIndex id = keys[i].id;
-			// The shader normal points left of the actual source-to-target direction.
-			if (forward && reverse) {
-				lanes[id] = network->edges[id].from == keys[first].low ? (float)++f / forward : (float)++r / reverse;
-			} else {
-				lanes[id] = 2.f * (float)(i - first) / (float)(end - first - 1) - 1.f;
-			}
-		}
-	}
-	free(keys);
-	return lanes != NULL;
 }
 
 // -----------------------------------------------------------------------------
@@ -1086,6 +1030,7 @@ void CXFreeNetwork(CXNetworkRef network) {
 	if (!network) {
 		return;
 	}
+	CXNetworkReleaseEdgeLanes(network);
 	CXNetworkDisposeForceTopology(network);
 
 	if (network->nodes) {
@@ -1748,6 +1693,7 @@ static CXBool CXNetworkDetachEdge(CXNetworkRef network, CXIndex edge, CXBool rec
 	CXNetworkMarkEdgesDirty(network);
 	network->edgeValidRangeDirty = CXTrue;
 	CXEdge edgeData = network->edges[edge];
+	if (network->edgeLanes) CXEdgeLanesRemove(network, edge);
 	CXNeighborContainerRemoveSingleEdge(&network->nodes[edgeData.from].outNeighbors, edge);
 	CXNeighborContainerRemoveSingleEdge(&network->nodes[edgeData.to].inNeighbors, edge);
 	if (!network->isDirected) {
@@ -1774,7 +1720,9 @@ CXBool CXNetworkAddEdges(CXNetworkRef network, const CXEdge *edges, CXSize count
 	if (!network || !edges || count == 0) {
 		return CXFalse;
 	}
-	if (!CXNetworkEnsureEdgeCapacity(network, network->edgeCount + count)) {
+	if (count > CXSizeMAX - network->edgeCount ||
+	    !CXNetworkEnsureEdgeCapacity(network, network->edgeCount + count) ||
+	    !CXNetworkEnsureIndexBufferCapacity(&network->edgeIndexBuffer, &network->edgeIndexBufferCapacity, network->edgeCount + count)) {
 		return CXFalse;
 	}
 
@@ -1782,29 +1730,36 @@ CXBool CXNetworkAddEdges(CXNetworkRef network, const CXEdge *edges, CXSize count
 		CXAttributeEnsureCapacity((CXAttributeRef)entry->data, network->edgeCapacity);
 	}
 
+	// The unused suffix of the existing ID buffer can journal a batch when the
+	// caller did not supply an output array. Roll back a partially inserted batch.
+	CXIndex *added = outIndices ? outIndices : network->edgeIndexBuffer + network->edgeCount;
+	CXSize inserted = 0;
 	for (CXSize i = 0; i < count; i++) {
 		CXEdge edge = edges[i];
 		if (edge.from >= network->nodeCapacity || edge.to >= network->nodeCapacity) {
-			return CXFalse;
+			goto rollback;
 		}
 		if (!network->nodeActive[edge.from] || !network->nodeActive[edge.to]) {
-			return CXFalse;
+			goto rollback;
 		}
 
 		CXIndex edgeIndex = CXIndexManagerGetIndex(network->edgeIndexManager);
 		if (edgeIndex == CXInvalidIndexValue) {
 			if (!CXNetworkEnsureEdgeCapacity(network, network->edgeCapacity + 1)) {
-				return CXFalse;
+				goto rollback;
 			}
 			edgeIndex = CXIndexManagerGetIndex(network->edgeIndexManager);
 			if (edgeIndex == CXInvalidIndexValue) {
-				return CXFalse;
+				goto rollback;
 			}
 		}
-		if (outIndices) {
-			outIndices[i] = edgeIndex;
-		}
+		added[i] = edgeIndex;
 		network->edges[edgeIndex] = edge;
+		if (network->edgeLanes && !CXEdgeLanesAdd(network, edgeIndex)) {
+			CXIndexManagerAddIndex(network->edgeIndexManager, edgeIndex);
+			CXNetworkResetEdgeRecord(network, edgeIndex);
+			goto rollback;
+		}
 		network->edgeActive[edgeIndex] = CXTrue;
 
 		CXNeighborContainerAdd(&network->nodes[edge.from].outNeighbors, edge.to, edgeIndex);
@@ -1818,16 +1773,18 @@ CXBool CXNetworkAddEdges(CXNetworkRef network, const CXEdge *edges, CXSize count
 			CXAttributeClearSlot((CXAttributeRef)entry->data, edgeIndex);
 		}
 
-			network->edgeCount++;
-		}
-		if (!CXNetworkEnsureIndexBufferCapacity(&network->edgeIndexBuffer, &network->edgeIndexBufferCapacity, network->edgeCount)) {
-			return CXFalse;
-		}
-		network->edgeValidRangeDirty = CXTrue;
-		CXNetworkMarkEdgesDirty(network);
+		network->edgeCount++;
+		inserted++;
+	}
+	network->edgeValidRangeDirty = CXTrue;
+	CXNetworkMarkEdgesDirty(network);
 	CXNetworkBumpAttributeDictionaryVersions(network->edgeAttributes);
 	CXNetworkBumpTopologyVersion(network, CXFalse);
 	return CXTrue;
+
+rollback:
+	while (inserted) CXNetworkDetachEdge(network, added[--inserted], CXTrue);
+	return CXFalse;
 }
 
 /** Removes the referenced edges from the network. */
@@ -3788,6 +3745,7 @@ CXBool CXNetworkCompact(CXNetworkRef network, const CXString nodeOriginalIndexAt
 		compact->promotionScratch = NULL;
 		compact->promotionScratchCapacity = 0;
 
+	CXNetworkReleaseEdgeLanes(network);
 	CXNetwork temp = *network;
 	*network = *compact;
 	compact->nodes = temp.nodes;

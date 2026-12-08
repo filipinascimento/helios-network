@@ -50,6 +50,7 @@ cvnetwork_src = files(
   native_root / 'src/CXIndexManager.c',
   native_root / 'src/CXNeighborStorage.c',
   native_root / 'src/CXLeiden.c',
+  native_root / 'src/CXEdgeLanes.c',
   native_root / 'src/CXNetwork.c',
   native_root / 'src/CXNetworkForceTopology.c',
   native_root / 'src/CXNetworkGenerators.c',

@@ -1,6 +1,6 @@
 # CHANGES
 
-- Prepare parallel-edge lane coordinates in WASM on demand, retaining the normal endpoint layout and stable edge IDs.
+- Maintain an optional endpoint-pair index in WASM for parallel-edge routing. Edits update only affected pairs and report changed endpoint pages to the renderer.
 
 ## 0.11.1
 

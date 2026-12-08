@@ -3843,6 +3843,8 @@ export class HeliosNetwork extends BaseEventTarget {
 			this._disposeActiveIndexBuffer('node');
 			this._disposeActiveIndexBuffer('edge');
 			this._forceTopology = null;
+			this._edgeLaneOwners?.clear();
+			this._edgeLanes = null;
 			this.module._CXFreeNetwork(this.ptr);
 			this.ptr = 0;
 			this._disposed = true;
@@ -4287,18 +4289,49 @@ export class HeliosNetwork extends BaseEventTarget {
 		return new Uint32Array(this.module.HEAPU32.buffer, ptr, this.edgeCapacity * 2);
 	}
 
-	/** @internal Prepare parallel-edge lanes on topology changes, before borrowing views. */
-	__heliosPrepareEdgeLanes() {
+	/** @internal Acquire the shared index and flush only endpoint pairs edited since the previous draw. */
+	__heliosPrepareEdgeLanes(owner = this) {
 		this._ensureActive();
+		this._edgeLaneOwners ??= new Set();
+		this._edgeLaneOwners.add(owner);
 		const version = this._edgeTopologyVersion;
-		if (this._edgeLanes?.version === version) return this._edgeLanes.capacity;
+		const previous = this._edgeLanes;
+		if (previous?.version === version) return previous.capacity;
 		this._assertCanAllocate('parallel edge lanes');
 		const result = this.module._CXNetworkPrepareEdgeLanes(this.ptr);
-		if (result < 0) throw new Error('Could not allocate parallel edge lanes');
+		if (result < 0) throw new Error('Could not prepare parallel edge lanes');
 		const capacity = result ? this.edgeCapacity : 0;
-		this._edgeLanes = { version, capacity };
+		const count = this.module._CXNetworkEdgeLanePageCount(this.ptr);
+		let change = null;
+		if (count >= 0 && previous && previous.capacity === capacity) {
+			const end = this.edgeCapacity + Math.ceil(capacity / 2);
+			const ranges = [];
+			const ptr = this.module._CXNetworkEdgeLanePages(this.ptr);
+			const pages = new Uint32Array(this.module.HEAPU32.buffer, ptr, count);
+			for (const page of pages) {
+				const start = page * 32;
+				const length = Math.min(32, end - start);
+				if (length <= 0) continue;
+				const last = ranges[ranges.length - 1];
+				if (last && last.start + last.count === start) last.count += length;
+				else ranges.push({ start, count: length });
+			}
+			change = { baseVersion: previous.version, version, ranges, paged: true };
+		}
+		if (!this.module._CXNetworkAcknowledgeEdgeLanes(this.ptr)) throw new Error('Could not allocate the endpoint change journal');
+		this._edgeLanes = { version, capacity, change, source: previous?.source ?? Symbol('edge lanes') };
 		return capacity;
 	}
+
+	/** @internal Release the native pair index when the last view stops routing. */
+	__heliosReleaseEdgeLanes(owner = this) {
+		if (!this._edgeLaneOwners?.delete(owner) || this._edgeLaneOwners.size) return;
+		if (this.ptr) this.module._CXNetworkReleaseEdgeLanes(this.ptr);
+		this._edgeLanes = null;
+	}
+
+	/** @internal Metadata only, shared by filtered views and independent GPU consumers. */
+	get __heliosEdgeLaneSnapshot() { return this._edgeLanes; }
 
 	/** @internal Borrow endpoints and their optional packed lane tail for a GPU upload. */
 	get __heliosRoutedEndpoints() {
@@ -5274,6 +5307,8 @@ export class HeliosNetwork extends BaseEventTarget {
 		this.module._free(edgesPtr);
 		if (!success) {
 			this.module._free(outPtr);
+			this._edgeLanes = null; // A rejected batch can still have grown native capacity.
+			this._refreshTopologyVersions('edge');
 			throw new Error('Failed to add edges');
 		}
 		const indices = new Uint32Array(this.module.HEAPU32.buffer, outPtr, edgeCount).slice();
@@ -9922,6 +9957,7 @@ export class HeliosNetwork extends BaseEventTarget {
 			});
 		}
 
+		this._edgeLanes = null; // Compaction replaces native storage and remaps edge IDs.
 		this._remapAttributeStores(this._nodeAttributes, nodeRemap);
 		this._remapAttributeStores(this._edgeAttributes, edgeRemap);
 		this._bumpTopology('node', true);

@@ -18,6 +18,7 @@ set(HELIOS_SOURCES
   src/native/src/CXIndexManager.c
   src/native/src/CXNeighborStorage.c
   src/native/src/CXLeiden.c
+  src/native/src/CXEdgeLanes.c
   src/native/src/CXNetwork.c
   src/native/src/CXNetworkForceTopology.c
   src/native/src/CXNetworkGenerators.c
