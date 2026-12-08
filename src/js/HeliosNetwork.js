@@ -4287,6 +4287,29 @@ export class HeliosNetwork extends BaseEventTarget {
 		return new Uint32Array(this.module.HEAPU32.buffer, ptr, this.edgeCapacity * 2);
 	}
 
+	/** @internal Prepare parallel-edge lanes on topology changes, before borrowing views. */
+	__heliosPrepareEdgeLanes() {
+		this._ensureActive();
+		const version = this._edgeTopologyVersion;
+		if (this._edgeLanes?.version === version) return this._edgeLanes.capacity;
+		this._assertCanAllocate('parallel edge lanes');
+		const result = this.module._CXNetworkPrepareEdgeLanes(this.ptr);
+		if (result < 0) throw new Error('Could not allocate parallel edge lanes');
+		const capacity = result ? this.edgeCapacity : 0;
+		this._edgeLanes = { version, capacity };
+		return capacity;
+	}
+
+	/** @internal Borrow endpoints and their optional packed lane tail for a GPU upload. */
+	get __heliosRoutedEndpoints() {
+		const pairs = this.edgesView;
+		const capacity = this._edgeLanes?.capacity;
+		if (!capacity || this._edgeLanes.version !== this._edgeTopologyVersion) {
+			throw new Error('Parallel edge lanes have not been prepared for this topology');
+		}
+		return new Uint32Array(pairs.buffer, pairs.byteOffset, pairs.length + capacity + (capacity % 2));
+	}
+
 	/** @internal Whether this network's WASM build supports packed GPU force topology. */
 	get __heliosSupportsForceTopology() {
 		return typeof this.module._CXNetworkPrepareForceTopology === 'function';

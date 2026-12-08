@@ -202,6 +202,7 @@ typedef struct CXNetwork {
 	uint64_t nodeTopologyVersion;
 	uint64_t edgeTopologyVersion;
 	struct CXForceTopology *forceTopology;
+	CXBool edgeLaneTailAllocated;
 } CXNetwork;
 
 typedef CXNetwork* CXNetworkRef;
@@ -238,6 +239,10 @@ CX_WASM_EXPORT uint32_t CXNetworkForceTopologyNeighborCount(CXNetworkRef network
 CX_WASM_EXPORT double CXNetworkForceTopologyAllocatedBytes(CXNetworkRef network);
 /** Releases storage owned by the cached force topology. */
 void CXNetworkDisposeForceTopology(CXNetworkRef network);
+
+/** Classify parallel non-loop edges and append their signed float lanes after
+ * the endpoint array. Returns 1 for routed edges, 0 for none, -1 on allocation failure. */
+CX_WASM_EXPORT int CXNetworkPrepareEdgeLanes(CXNetworkRef network);
 
 /**
  * Evaluates a query string against the network, populating the provided selector.

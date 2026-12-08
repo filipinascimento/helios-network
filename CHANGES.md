@@ -1,5 +1,7 @@
 # CHANGES
 
+- Prepare parallel-edge lane coordinates in WASM on demand, retaining the normal endpoint layout and stable edge IDs.
+
 ## 0.11.1
 
 - Include native sources, headers, and licenses in the Python source distribution so pip can build Helios Network without a repository checkout. The release workflow now builds a wheel from the source archive before publishing.

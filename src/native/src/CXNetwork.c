@@ -976,9 +976,72 @@ static CXBool CXNetworkEnsureEdgeCapacity(CXNetworkRef network, CXSize required)
 	free(network->edges);
 	free(network->edgeActive);
 	network->edges = newEdges;
+	network->edgeLaneTailAllocated = CXFalse;
 	network->edgeActive = newActive;
 	network->edgeCapacity = newCapacity;
 	return CXTrue;
+}
+
+typedef struct {
+	CXIndex low, high, id;
+} CXLaneEdge;
+
+static int CXCompareLaneEdges(const void *a, const void *b) {
+	const CXLaneEdge *x = a, *y = b;
+	if (x->low != y->low) return x->low < y->low ? -1 : 1;
+	if (x->high != y->high) return x->high < y->high ? -1 : 1;
+	return (x->id > y->id) - (x->id < y->id);
+}
+
+int CXNetworkPrepareEdgeLanes(CXNetworkRef network) {
+	if (!network || network->edgeCount < 2) return 0;
+	if (network->edgeCount > SIZE_MAX / sizeof(CXLaneEdge)) return -1;
+	CXLaneEdge *keys = malloc(network->edgeCount * sizeof(*keys));
+	if (!keys) return -1;
+	CXSize count = 0;
+	const CXIndex *ids = CXNetworkActiveEdgeIndices(network);
+	if (!ids) { free(keys); return -1; }
+	for (CXSize i = 0; i < network->edgeCount; ++i) {
+		CXIndex id = ids[i];
+		CXEdge e = network->edges[id];
+		if (e.from == e.to) continue;
+		keys[count++] = (CXLaneEdge){ e.from < e.to ? e.from : e.to, e.from < e.to ? e.to : e.from, id };
+	}
+	qsort(keys, count, sizeof(*keys), CXCompareLaneEdges);
+	float *lanes = NULL;
+	for (CXSize first = 0, end; first < count; first = end) {
+		end = first + 1;
+		while (end < count && keys[end].low == keys[first].low && keys[end].high == keys[first].high) ++end;
+		if (end - first == 1) continue;
+		if (!lanes) {
+			const size_t capacity = network->edgeCapacity;
+			if (capacity > (SIZE_MAX - sizeof(float)) / (sizeof(CXEdge) + sizeof(float))) { free(keys); return -1; }
+			// Round to a complete RG32UI texel for the WebGL2 upload.
+			const size_t laneBytes = (capacity + (capacity & 1)) * sizeof(float);
+			if (!network->edgeLaneTailAllocated) {
+				CXEdge *storage = realloc(network->edges, capacity * sizeof(CXEdge) + laneBytes);
+				if (!storage) { free(keys); return -1; }
+				network->edges = storage;
+				network->edgeLaneTailAllocated = CXTrue;
+			}
+			lanes = (float *)(network->edges + capacity);
+			memset(lanes, 0, laneBytes);
+		}
+		CXSize forward = 0, f = 0, r = 0;
+		for (CXSize i = first; i < end; ++i) forward += network->edges[keys[i].id].from == keys[first].low;
+		const CXSize reverse = end - first - forward;
+		for (CXSize i = first; i < end; ++i) {
+			const CXIndex id = keys[i].id;
+			// The shader normal points left of the actual source-to-target direction.
+			if (forward && reverse) {
+				lanes[id] = network->edges[id].from == keys[first].low ? (float)++f / forward : (float)++r / reverse;
+			} else {
+				lanes[id] = 2.f * (float)(i - first) / (float)(end - first - 1) - 1.f;
+			}
+		}
+	}
+	free(keys);
+	return lanes != NULL;
 }
 
 // -----------------------------------------------------------------------------
