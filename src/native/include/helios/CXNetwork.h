@@ -245,6 +245,9 @@ void CXNetworkDisposeForceTopology(CXNetworkRef network);
  * Signed float lanes follow the endpoint array. Returns 1 if parallel pairs
  * exist, 0 otherwise, or -1 if allocation failed. Borrow views after preparation. */
 CX_WASM_EXPORT int CXNetworkPrepareEdgeLanes(CXNetworkRef network);
+/** Opt in to parallel (bit 0) and loop (bit 1) indexing. Result flags report
+ * parallel groups, repeated loops and any loop, respectively; -1 on failure. */
+CX_WASM_EXPORT int CXNetworkPrepareEdgeRoutes(CXNetworkRef network, unsigned mode);
 /** Stop tracking edits and release the pair index and upload journal. */
 CX_WASM_EXPORT void CXNetworkReleaseEdgeLanes(CXNetworkRef network);
 /** Incremental upload journal in pages of 32 endpoint texels. -1 requests a full upload. */

@@ -2,6 +2,8 @@
 
 - Maintain an optional endpoint-pair index in WASM for parallel-edge routing. Edits update only affected pairs and report changed endpoint pages to the renderer.
 
+- Optionally index self-loops by node and sparse edge ID. Repeated loops share the existing GPU endpoint lane storage.
+
 ## 0.11.1
 
 - Include native sources, headers, and licenses in the Python source distribution so pip can build Helios Network without a repository checkout. The release workflow now builds a wheel from the source archive before publishing.

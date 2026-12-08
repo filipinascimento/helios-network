@@ -20,6 +20,8 @@ typedef struct {
 
 typedef struct CXEdgeLaneIndex {
 	PairTable table;
+	unsigned mode;
+	CXSize loopCount, loopGroups;
 	LaneGroup *groups;
 	CXSize groupCapacity, groupSlots, liveGroups;
 	CXIndex freeHead, dirtyHead;
@@ -152,7 +154,8 @@ CXBool CXEdgeLanesAdd(CXNetworkRef net, CXIndex id) {
 	LaneIndex *index = net->edgeLanes;
 	CXEdge key = pairKey(net->edges[id]);
 	touch(index, id);
-	if (key.from == key.to) return CXTrue;
+	const CXBool loop = key.from == key.to;
+	if (!(index->mode & (loop ? 2u : 1u))) return CXTrue;
 	PairTable *table = &index->table;
 	size_t slot = findSlot(net, table, key);
 	if (!table->slots[slot]) {
@@ -162,6 +165,7 @@ CXBool CXEdgeLanesAdd(CXNetworkRef net, CXIndex id) {
 		}
 		put(table, slot, id + 1, 0);
 		table->used++;
+		if (loop) index->loopCount++;
 		return CXTrue;
 	}
 	CXIndex handle = table->slots[slot];
@@ -183,6 +187,7 @@ CXBool CXEdgeLanesAdd(CXNetworkRef net, CXIndex id) {
 		index->groups[handle - 1] = (LaneGroup){ .key = key, .ids = ids, .count = 1, .capacity = 4 };
 		put(table, slot, handle, 1);
 		index->liveGroups++;
+		if (loop) index->loopGroups++;
 	}
 	LaneGroup *g = &index->groups[handle - 1];
 	if (g->count == g->capacity) {
@@ -195,6 +200,7 @@ CXBool CXEdgeLanesAdd(CXNetworkRef net, CXIndex id) {
 	g->ids[pos] = id;
 	g->count++;
 	dirtyGroup(index, handle);
+	if (loop) index->loopCount++;
 	return CXTrue;
 }
 
@@ -202,7 +208,9 @@ void CXEdgeLanesRemove(CXNetworkRef net, CXIndex id) {
 	LaneIndex *index = net->edgeLanes;
 	CXEdge key = pairKey(net->edges[id]);
 	touch(index, id);
-	if (key.from == key.to) return;
+	const CXBool loop = key.from == key.to;
+	if (!(index->mode & (loop ? 2u : 1u))) return;
+	if (loop) index->loopCount--;
 	size_t slot = findSlot(net, &index->table, key);
 	if (!isGroup(&index->table, slot)) {
 		eraseSlot(net, slot);
@@ -233,13 +241,14 @@ void CXNetworkReleaseEdgeLanes(CXNetworkRef net) {
 	net->edgeLaneTailAllocated = CXFalse;
 }
 
-static CXBool buildIndex(CXNetworkRef net) {
+static CXBool buildIndex(CXNetworkRef net, unsigned mode) {
 	LaneIndex *index = calloc(1, sizeof(*index));
 	if (!index) return CXFalse;
 	net->edgeLanes = index;
+	index->mode = mode;
 	index->fullUpload = CXTrue;
 	CXSize size = 16;
-	while (size - size / 4 < net->edgeCount && size < 1024) size *= 2;
+	while ((mode & 1u) && size - size / 4 < net->edgeCount && size < 1024) size *= 2;
 	if (!resizeTable(net, size)) return CXFalse;
 	const CXIndex *ids = CXNetworkActiveEdgeIndices(net);
 	if (net->edgeCount && !ids) return CXFalse;
@@ -249,9 +258,10 @@ static CXBool buildIndex(CXNetworkRef net) {
 	return CXTrue;
 }
 
-int CXNetworkPrepareEdgeLanes(CXNetworkRef net) {
+int CXNetworkPrepareEdgeRoutes(CXNetworkRef net, unsigned mode) {
 	if (!net) return -1;
-	if (!net->edgeLanes && !buildIndex(net)) {
+	if (net->edgeLanes && net->edgeLanes->mode != mode) CXNetworkReleaseEdgeLanes(net);
+	if (!net->edgeLanes && !buildIndex(net, mode)) {
 		CXNetworkReleaseEdgeLanes(net);
 		return -1;
 	}
@@ -281,6 +291,11 @@ int CXNetworkPrepareEdgeLanes(CXNetworkRef net) {
 			free(g->ids); g->ids = NULL;
 			g->next = index->freeHead; index->freeHead = handle;
 			index->liveGroups--;
+			if (g->key.from == g->key.to) index->loopGroups--;
+			continue;
+		}
+		if (g->key.from == g->key.to) {
+			for (CXSize i = 0; i < g->count; i++) writeLane(net, g->ids[i], (float)i);
 			continue;
 		}
 		CXSize forward = 0, f = 0, r = 0;
@@ -294,7 +309,12 @@ int CXNetworkPrepareEdgeLanes(CXNetworkRef net) {
 			writeLane(net, id, lane);
 		}
 	}
-	return index->liveGroups != 0;
+	return (index->liveGroups > index->loopGroups ? 1 : 0)
+		| (index->loopGroups ? 2 : 0) | (index->loopCount ? 4 : 0);
+}
+
+int CXNetworkPrepareEdgeLanes(CXNetworkRef net) {
+	return CXNetworkPrepareEdgeRoutes(net, 1);
 }
 
 // Snapshot readers borrow this journal before acknowledging it. A full

@@ -126,3 +126,41 @@ test('one shared routing index survives until the final consumer releases it', a
 		expect(net.__heliosEdgeLaneSnapshot).toBeNull();
 	} finally { net.dispose(); }
 });
+
+test('loop-only and parallel views share ranks across edits and policy changes', async () => {
+	const net = await HeliosNetwork.create({ directed: true, initialNodes: 4 });
+	const loopView = {}, parallelView = {};
+	const prepare = () => {
+		net.__heliosPrepareEdgeLanes(loopView, false, true);
+		return net.__heliosEdgeLaneSnapshot;
+	};
+	const lane = id => net.withBufferAccess(() => {
+		const packed = net.__heliosRoutedEndpoints;
+		return new Float32Array(packed.buffer, packed.byteOffset + net.edgeCapacity * 8)[id];
+	});
+	try {
+		const [a,b] = net.addEdges([[0,1], [1,0]]);
+		expect(prepare()).toMatchObject({ mode: 2, capacity: 0, hasLoops: false });
+		const [first] = net.addEdges([[0,0]]);
+		expect(prepare()).toMatchObject({ capacity: 0, hasLoops: true, repeatedLoops: false });
+		const [second, third] = net.addEdges([[0,0], [0,0]]);
+		expect(prepare()).toMatchObject({ repeatedLoops: true, parallel: false });
+		expect([a,b,first,second,third].map(lane)).toEqual([0,0,0,1,2]);
+		net.__heliosPrepareEdgeLanes(parallelView, true, false);
+		expect(prepare()).toMatchObject({ mode: 3, parallel: true, repeatedLoops: true });
+		expect([a,b,first,second,third].map(lane)).toEqual([1,1,0,1,2]);
+		net.removeEdges([second]);
+		expect(net.addEdges([[2,2]])[0]).toBe(second);
+		net.addEdges(Array.from({length: 300}, () => [2,3]));
+		expect(() => net.addEdges([[0,0], [0,99999]])).toThrow();
+		prepare();
+		expect([first,second,third].map(lane)).toEqual([0,0,1]);
+		net.__heliosReleaseEdgeLanes(parallelView);
+		expect(prepare()).toMatchObject({ mode: 2, parallel: false, repeatedLoops: true });
+		net.removeNodes([0]);
+		net.compact();
+		expect(prepare()).toMatchObject({ capacity: 0, hasLoops: true, repeatedLoops: false });
+		net.__heliosReleaseEdgeLanes(loopView);
+		expect(net.__heliosEdgeLaneSnapshot).toBeNull();
+	} finally { net.dispose(); }
+});

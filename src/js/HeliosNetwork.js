@@ -3844,6 +3844,7 @@ export class HeliosNetwork extends BaseEventTarget {
 			this._disposeActiveIndexBuffer('edge');
 			this._forceTopology = null;
 			this._edgeLaneOwners?.clear();
+			this._loopLaneOwners?.clear();
 			this._edgeLanes = null;
 			this.module._CXFreeNetwork(this.ptr);
 			this.ptr = 0;
@@ -4290,17 +4291,25 @@ export class HeliosNetwork extends BaseEventTarget {
 	}
 
 	/** @internal Acquire the shared index and flush only endpoint pairs edited since the previous draw. */
-	__heliosPrepareEdgeLanes(owner = this) {
+	__heliosPrepareEdgeLanes(owner = this, parallel = true, loops = false) {
 		this._ensureActive();
+		if (!parallel && !loops) {
+			this.__heliosReleaseEdgeLanes(owner);
+			return 0;
+		}
 		this._edgeLaneOwners ??= new Set();
-		this._edgeLaneOwners.add(owner);
+		if (parallel) this._edgeLaneOwners.add(owner);
+		else this._edgeLaneOwners.delete(owner);
+		if (loops) (this._loopLaneOwners ??= new Set()).add(owner);
+		else this._loopLaneOwners?.delete(owner);
+		const mode = (this._edgeLaneOwners.size ? 1 : 0) | (this._loopLaneOwners?.size ? 2 : 0);
 		const version = this._edgeTopologyVersion;
-		const previous = this._edgeLanes;
+		const previous = this._edgeLanes?.mode === mode ? this._edgeLanes : null;
 		if (previous?.version === version) return previous.capacity;
 		this._assertCanAllocate('parallel edge lanes');
-		const result = this.module._CXNetworkPrepareEdgeLanes(this.ptr);
+		const result = this.module._CXNetworkPrepareEdgeRoutes(this.ptr, mode);
 		if (result < 0) throw new Error('Could not prepare parallel edge lanes');
-		const capacity = result ? this.edgeCapacity : 0;
+		const capacity = result & 3 ? this.edgeCapacity : 0;
 		const count = this.module._CXNetworkEdgeLanePageCount(this.ptr);
 		let change = null;
 		if (count >= 0 && previous && previous.capacity === capacity) {
@@ -4319,13 +4328,15 @@ export class HeliosNetwork extends BaseEventTarget {
 			change = { baseVersion: previous.version, version, ranges, paged: true };
 		}
 		if (!this.module._CXNetworkAcknowledgeEdgeLanes(this.ptr)) throw new Error('Could not allocate the endpoint change journal');
-		this._edgeLanes = { version, capacity, change, source: previous?.source ?? Symbol('edge lanes') };
+		this._edgeLanes = { mode, parallel: Boolean(result & 1), repeatedLoops: Boolean(result & 2), hasLoops: Boolean(result & 4), version, capacity, change, source: previous?.source ?? Symbol('edge lanes') };
 		return capacity;
 	}
 
 	/** @internal Release the native pair index when the last view stops routing. */
 	__heliosReleaseEdgeLanes(owner = this) {
-		if (!this._edgeLaneOwners?.delete(owner) || this._edgeLaneOwners.size) return;
+		const parallel = this._edgeLaneOwners?.delete(owner);
+		const loops = this._loopLaneOwners?.delete(owner);
+		if ((!parallel && !loops) || this._edgeLaneOwners?.size || this._loopLaneOwners?.size) return;
 		if (this.ptr) this.module._CXNetworkReleaseEdgeLanes(this.ptr);
 		this._edgeLanes = null;
 	}
