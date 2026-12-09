@@ -252,7 +252,9 @@ CX_WASM_EXPORT int CXNetworkPrepareEdgeRoutes(CXNetworkRef network, unsigned mod
 CX_WASM_EXPORT void CXNetworkReleaseEdgeLanes(CXNetworkRef network);
 /** Incremental upload journal in pages of 32 endpoint texels. -1 requests a full upload. */
 CX_WASM_EXPORT int CXNetworkEdgeLanePageCount(CXNetworkRef network);
+/** Borrow the indices of dirty pages until the next topology edit or acknowledgment. */
 CX_WASM_EXPORT const uint32_t *CXNetworkEdgeLanePages(CXNetworkRef network);
+/** Clear the journal after uploading the lane snapshot. Returns CXFalse if tracking is unavailable. */
 CX_WASM_EXPORT CXBool CXNetworkAcknowledgeEdgeLanes(CXNetworkRef network);
 
 /**
