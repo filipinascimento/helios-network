@@ -33,3 +33,13 @@ selection revision, and any weight or mass attributes used by UMAP. Supplied
 selectors are treated as mutable. Callers that supply an explicit revision can
 reuse the pack by keeping that revision current. Callers that write an attribute
 through its view must bump the attribute version after their edits.
+
+## Parallel edges and self-loops
+
+Helios Web 0.12 uses an optional endpoint-pair index to draw multiple edges
+between the same nodes. Each edge keeps its original network ID. Insert and
+remove edges through the usual network methods. The native core updates the
+affected pairs and reports changed endpoint pages to the renderer. Repeated
+self-loops can be indexed separately, so enabling loop rendering does not
+require enabling parallel-edge routing. Applications configure both through
+Helios Web and continue to serialize ordinary graph endpoints.

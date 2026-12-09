@@ -1,5 +1,7 @@
 # CHANGES
 
+## 0.12.0
+
 - Maintain an optional endpoint-pair index in WASM for parallel-edge routing. Edits update only affected pairs and report changed endpoint pages to the renderer.
 
 - Optionally index self-loops by node and sparse edge ID. Repeated loops share the existing GPU endpoint lane storage.
