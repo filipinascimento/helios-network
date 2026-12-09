@@ -6,21 +6,21 @@ function isNodeRuntime() {
 	}
 }
 
-async function createNodeWorker(url) {
+async function createNodeWorker(workerPath) {
 	const { Worker } = await import('node:worker_threads');
-	return new Worker(url, { type: 'module' });
+	return new Worker(new URL(workerPath, import.meta.url), { type: 'module' });
 }
 
 export async function createHeliosSessionWorker() {
 	if (typeof globalThis.Worker === 'function') {
-		let url;
+		let moduleUrl;
 		try {
-			url = new URL('./HeliosSessionWorker.browser.js', import.meta.url);
-		} catch (e) {
+			moduleUrl = new URL(import.meta.url);
+		} catch {
 			throw new Error('runWorker() cannot resolve the worker script URL from this bundle. Use an ES module build served from a real URL (not a data:/blob: URL).');
 		}
 
-		if (typeof url?.href === 'string' && (url.href.startsWith('data:') || url.href.startsWith('blob:'))) {
+		if (moduleUrl.protocol === 'data:' || moduleUrl.protocol === 'blob:') {
 			throw new Error('runWorker() is not supported when the library is loaded from a data:/blob: URL. Use an ES module build served from a real URL.');
 		}
 
@@ -29,8 +29,10 @@ export async function createHeliosSessionWorker() {
 		return new Worker(new URL('./HeliosSessionWorker.browser.js', import.meta.url), { type: 'module' });
 	}
 	if (isNodeRuntime()) {
-		const url = new URL('./HeliosSessionWorker.node.js', import.meta.url);
-		return createNodeWorker(url);
+		const isBundled = typeof HELIOS_NETWORK_BUNDLED !== 'undefined' && HELIOS_NETWORK_BUNDLED;
+		return createNodeWorker(isBundled
+			? './src/js/sessions/worker/HeliosSessionWorker.node.js'
+			: './HeliosSessionWorker.node.js');
 	}
 	throw new Error('Workers are not available in this environment');
 }

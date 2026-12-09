@@ -1,5 +1,9 @@
 # CHANGES
 
+## 0.12.1
+
+- Fix session worker loading in the published JavaScript bundles. Browser and Node.js clients can run graph metrics in a worker.
+
 ## 0.12.0
 
 - Maintain an optional endpoint-pair index in WASM for parallel-edge routing. Edits update only affected pairs and report changed endpoint pages to the renderer.

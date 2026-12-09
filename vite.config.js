@@ -151,7 +151,7 @@ async function ensureBrowserExternalStub(absOutDir, fileName) {
 	);
 }
 
-export default {
+export default ({ command }) => ({
 	publicDir: 'docs',
 	appType: 'mpa',
 	server: {
@@ -165,6 +165,10 @@ export default {
         {
           src: 'compiled/*',
           dest: 'compiled'
+        },
+        {
+          src: 'src/js/sessions/worker/{HeliosSessionWorker.node,HeliosSessionWorkerCore}.js',
+          dest: 'src/js/sessions/worker'
         },
       ]
     }),
@@ -183,12 +187,13 @@ export default {
 		},
 		minify: debugSymbols ? false : "esbuild",
 		rollupOptions: {
-			external: ['module', 'node:module'],
+			external: ['module', 'node:module', 'node:worker_threads'],
 		},
 		assetsInlineLimit: 0,
 	},
 	define: {
 		isUMD: isUMD,
+		HELIOS_NETWORK_BUNDLED: command === 'build',
 	},
 	// server: {
     // open: '/tests/browser-test.html',
@@ -200,4 +205,4 @@ export default {
   // },
 
 
-}
+});

@@ -1,8 +1,56 @@
 // tests/browser.spec.js
 import { test, expect } from '@playwright/test';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { build } from 'vite';
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:4173';
 const EXAMPLE_BASE = '/docs/examples/browser';
+
+test('the packaged ESM entry completes a worker session in Node and the browser', async ({ page }) => {
+	test.setTimeout(60_000);
+	const packageDir = await mkdtemp(path.join(tmpdir(), 'helios-network-package-'));
+	try {
+		await writeFile(path.join(packageDir, 'package.json'), '{"type":"module"}');
+		const dist = path.join(packageDir, 'dist');
+		await build({ publicDir: false, logLevel: 'silent', build: { outDir: dist } });
+
+		const { default: NodeHeliosNetwork } = await import(pathToFileURL(path.join(dist, 'helios-network.js')).href);
+		const nodeNetwork = await NodeHeliosNetwork.create({ initialNodes: 3 });
+		try {
+			nodeNetwork.addEdges([[0, 1], [1, 2]]);
+			const nodeResult = await nodeNetwork.createLeidenSession({ seed: 1 }).runWorker();
+			expect(nodeResult.communityCount).toBeGreaterThan(0);
+		} finally {
+			nodeNetwork.dispose();
+		}
+
+		const base = '/packaged-network/';
+		await page.route(`${BASE_URL}${base}**`, async (route) => {
+			const file = new URL(route.request().url()).pathname.slice(base.length);
+			if (!file) return route.fulfill({ contentType: 'text/html', body: '<!doctype html>' });
+			return route.fulfill({ path: path.join(dist, file) });
+		});
+		await page.goto(`${BASE_URL}${base}`);
+		const workerCreated = page.waitForEvent('worker');
+		const browserResult = await page.evaluate(async (entry) => {
+			const { default: HeliosNetwork } = await import(entry);
+			const network = await HeliosNetwork.create({ initialNodes: 3 });
+			try {
+				network.addEdges([[0, 1], [1, 2]]);
+				return await network.createLeidenSession({ seed: 1 }).runWorker();
+			} finally {
+				network.dispose();
+			}
+		}, `${base}helios-network.js`);
+		expect((await workerCreated).url()).toContain('/workers/HeliosSessionWorker.browser.js');
+		expect(browserResult.communityCount).toBeGreaterThan(0);
+	} finally {
+		await rm(packageDir, { recursive: true, force: true });
+	}
+});
 
 const browserExamples = [
 	{ slug: 'basic-usage', heading: /Browser Basic Usage/i },

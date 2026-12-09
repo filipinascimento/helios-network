@@ -1,5 +1,3 @@
-import createHeliosModule from '../../moduleFactory.js';
-
 function allocCString(module, text) {
 	const str = String(text ?? '');
 	const bytes = module.lengthBytesUTF8(str) + 1;
@@ -34,14 +32,6 @@ function nowMs() {
 
 async function yieldToLoop(ms) {
 	await new Promise((resolve) => setTimeout(resolve, Math.max(0, Number(ms) || 0)));
-}
-
-let modulePromise = null;
-function getModule() {
-	if (!modulePromise) {
-		modulePromise = createHeliosModule();
-	}
-	return modulePromise;
 }
 
 function makeResponder(post) {
@@ -292,16 +282,18 @@ async function handleRun(session, responder, requestId, options) {
 	}
 }
 
-export function installHeliosSessionWorker({ post, onMessage }) {
+export function installHeliosSessionWorker({ createModule, post, onMessage }) {
 	const responder = makeResponder(post);
 	const sessions = new Map();
+	let modulePromise;
 	let nextSessionId = 1;
 
 	onMessage(async (message) => {
 		const { id, cmd } = message || {};
 		if (!id || !cmd) return;
 		try {
-			const module = await getModule();
+			modulePromise ??= createModule();
+			const module = await modulePromise;
 			if (cmd === 'create') {
 				const { kind, payload } = message;
 				if (kind !== 'leiden') {
